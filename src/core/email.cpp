@@ -116,22 +116,20 @@ namespace
 QString decodeEntity(const QString &html, qsizetype &pos)
 {
     static const QHash<QString, char16_t> named = {
-        {u"amp"_s, u'&'},      {u"lt"_s, u'<'},       {u"gt"_s, u'>'},       {u"quot"_s, u'"'},     {u"apos"_s, u'\''},    {u"nbsp"_s, u' '},
-        {u"auml"_s, u'ä'},     {u"ouml"_s, u'ö'},     {u"uuml"_s, u'ü'},     {u"Auml"_s, u'Ä'},     {u"Ouml"_s, u'Ö'},     {u"Uuml"_s, u'Ü'},
-        {u"szlig"_s, u'ß'},    {u"eacute"_s, u'é'},   {u"egrave"_s, u'è'},   {u"ecirc"_s, u'ê'},    {u"euml"_s, u'ë'},     {u"aacute"_s, u'á'},
-        {u"agrave"_s, u'à'},   {u"acirc"_s, u'â'},    {u"aring"_s, u'å'},    {u"atilde"_s, u'ã'},   {u"aelig"_s, u'æ'},    {u"ccedil"_s, u'ç'},
-        {u"iacute"_s, u'í'},   {u"igrave"_s, u'ì'},   {u"icirc"_s, u'î'},    {u"iuml"_s, u'ï'},     {u"ntilde"_s, u'ñ'},   {u"oacute"_s, u'ó'},
-        {u"ograve"_s, u'ò'},   {u"ocirc"_s, u'ô'},    {u"otilde"_s, u'õ'},   {u"oslash"_s, u'ø'},   {u"uacute"_s, u'ú'},   {u"ugrave"_s, u'ù'},
-        {u"ucirc"_s, u'û'},    {u"yacute"_s, u'ý'},   {u"Eacute"_s, u'É'},   {u"Egrave"_s, u'È'},   {u"Aacute"_s, u'Á'},   {u"Agrave"_s, u'À'},
-        {u"Aring"_s, u'Å'},    {u"AElig"_s, u'Æ'},    {u"Ccedil"_s, u'Ç'},   {u"Ntilde"_s, u'Ñ'},   {u"Oslash"_s, u'Ø'},   {u"ndash"_s, u'–'},
-        {u"mdash"_s, u'—'},    {u"hellip"_s, u'…'},   {u"lsquo"_s, u'‘'},    {u"rsquo"_s, u'’'},    {u"sbquo"_s, u'‚'},    {u"ldquo"_s, u'“'},
-        {u"rdquo"_s, u'”'},    {u"bdquo"_s, u'„'},    {u"laquo"_s, u'«'},    {u"raquo"_s, u'»'},    {u"lsaquo"_s, u'‹'},   {u"rsaquo"_s, u'›'},
-        {u"euro"_s, u'€'},     {u"pound"_s, u'£'},    {u"yen"_s, u'¥'},      {u"cent"_s, u'¢'},     {u"copy"_s, u'©'},     {u"reg"_s, u'®'},
-        {u"trade"_s, u'™'},    {u"sect"_s, u'§'},     {u"para"_s, u'¶'},     {u"deg"_s, u'°'},      {u"plusmn"_s, u'±'},   {u"times"_s, u'×'},
-        {u"divide"_s, u'÷'},   {u"micro"_s, u'µ'},    {u"middot"_s, u'·'},   {u"bull"_s, u'•'},     {u"dagger"_s, u'†'},   {u"frac12"_s, u'½'},
-        {u"frac14"_s, u'¼'},   {u"frac34"_s, u'¾'},   {u"sup2"_s, u'²'},     {u"sup3"_s, u'³'},     {u"iexcl"_s, u'¡'},    {u"iquest"_s, u'¿'},
-        {u"larr"_s, u'←'},     {u"rarr"_s, u'→'},     {u"uarr"_s, u'↑'},     {u"darr"_s, u'↓'},     {u"ensp"_s, u' '},     {u"emsp"_s, u' '},
-        {u"thinsp"_s, u' '},   {u"shy"_s, u'­'}, {u"zwnj"_s, u'‌'}, {u"zwj"_s, u'‍'},
+        {u"amp"_s, u'&'},    {u"lt"_s, u'<'},     {u"gt"_s, u'>'},     {u"quot"_s, u'"'},   {u"apos"_s, u'\''},  {u"nbsp"_s, u' '},   {u"auml"_s, u'ä'},
+        {u"ouml"_s, u'ö'},   {u"uuml"_s, u'ü'},   {u"Auml"_s, u'Ä'},   {u"Ouml"_s, u'Ö'},   {u"Uuml"_s, u'Ü'},   {u"szlig"_s, u'ß'},  {u"eacute"_s, u'é'},
+        {u"egrave"_s, u'è'}, {u"ecirc"_s, u'ê'},  {u"euml"_s, u'ë'},   {u"aacute"_s, u'á'}, {u"agrave"_s, u'à'}, {u"acirc"_s, u'â'},  {u"aring"_s, u'å'},
+        {u"atilde"_s, u'ã'}, {u"aelig"_s, u'æ'},  {u"ccedil"_s, u'ç'}, {u"iacute"_s, u'í'}, {u"igrave"_s, u'ì'}, {u"icirc"_s, u'î'},  {u"iuml"_s, u'ï'},
+        {u"ntilde"_s, u'ñ'}, {u"oacute"_s, u'ó'}, {u"ograve"_s, u'ò'}, {u"ocirc"_s, u'ô'},  {u"otilde"_s, u'õ'}, {u"oslash"_s, u'ø'}, {u"uacute"_s, u'ú'},
+        {u"ugrave"_s, u'ù'}, {u"ucirc"_s, u'û'},  {u"yacute"_s, u'ý'}, {u"Eacute"_s, u'É'}, {u"Egrave"_s, u'È'}, {u"Aacute"_s, u'Á'}, {u"Agrave"_s, u'À'},
+        {u"Aring"_s, u'Å'},  {u"AElig"_s, u'Æ'},  {u"Ccedil"_s, u'Ç'}, {u"Ntilde"_s, u'Ñ'}, {u"Oslash"_s, u'Ø'}, {u"ndash"_s, u'–'},  {u"mdash"_s, u'—'},
+        {u"hellip"_s, u'…'}, {u"lsquo"_s, u'‘'},  {u"rsquo"_s, u'’'},  {u"sbquo"_s, u'‚'},  {u"ldquo"_s, u'“'},  {u"rdquo"_s, u'”'},  {u"bdquo"_s, u'„'},
+        {u"laquo"_s, u'«'},  {u"raquo"_s, u'»'},  {u"lsaquo"_s, u'‹'}, {u"rsaquo"_s, u'›'}, {u"euro"_s, u'€'},   {u"pound"_s, u'£'},  {u"yen"_s, u'¥'},
+        {u"cent"_s, u'¢'},   {u"copy"_s, u'©'},   {u"reg"_s, u'®'},    {u"trade"_s, u'™'},  {u"sect"_s, u'§'},   {u"para"_s, u'¶'},   {u"deg"_s, u'°'},
+        {u"plusmn"_s, u'±'}, {u"times"_s, u'×'},  {u"divide"_s, u'÷'}, {u"micro"_s, u'µ'},  {u"middot"_s, u'·'}, {u"bull"_s, u'•'},   {u"dagger"_s, u'†'},
+        {u"frac12"_s, u'½'}, {u"frac14"_s, u'¼'}, {u"frac34"_s, u'¾'}, {u"sup2"_s, u'²'},   {u"sup3"_s, u'³'},   {u"iexcl"_s, u'¡'},  {u"iquest"_s, u'¿'},
+        {u"larr"_s, u'←'},   {u"rarr"_s, u'→'},   {u"uarr"_s, u'↑'},   {u"darr"_s, u'↓'},   {u"ensp"_s, u' '},   {u"emsp"_s, u' '},   {u"thinsp"_s, u' '},
+        {u"shy"_s, u'­'},    {u"zwnj"_s, u'‌'}, {u"zwj"_s, u'‍'},
     };
 
     // The longest names are short; anything else is an ampersand that was not escaped.
@@ -164,10 +162,10 @@ QString htmlToPlainText(const QString &html)
     // like HTML, such as megabytes of JSON with markup inside, must not stall the indexer, which
     // is what building a real document tree of them does.
     static const QSet<QString> blockTags = {
-        u"p"_s,       u"div"_s,     u"br"_s,      u"li"_s,     u"ul"_s,     u"ol"_s,      u"tr"_s,      u"table"_s,      u"h1"_s,
-        u"h2"_s,      u"h3"_s,      u"h4"_s,      u"h5"_s,     u"h6"_s,     u"pre"_s,     u"hr"_s,      u"blockquote"_s, u"section"_s,
-        u"article"_s, u"header"_s,  u"footer"_s,  u"title"_s,  u"dt"_s,     u"dd"_s,      u"dl"_s,      u"address"_s,    u"figure"_s,
-        u"figcaption"_s, u"nav"_s,  u"aside"_s,   u"main"_s,   u"form"_s,   u"option"_s,  u"body"_s,    u"head"_s,       u"html"_s,
+        u"p"_s,          u"div"_s,    u"br"_s,     u"li"_s,    u"ul"_s,   u"ol"_s,     u"tr"_s,   u"table"_s,      u"h1"_s,
+        u"h2"_s,         u"h3"_s,     u"h4"_s,     u"h5"_s,    u"h6"_s,   u"pre"_s,    u"hr"_s,   u"blockquote"_s, u"section"_s,
+        u"article"_s,    u"header"_s, u"footer"_s, u"title"_s, u"dt"_s,   u"dd"_s,     u"dl"_s,   u"address"_s,    u"figure"_s,
+        u"figcaption"_s, u"nav"_s,    u"aside"_s,  u"main"_s,  u"form"_s, u"option"_s, u"body"_s, u"head"_s,       u"html"_s,
     };
     static const QSet<QString> cellTags = {u"td"_s, u"th"_s};
     static const QSet<QString> skippedElements = {u"script"_s, u"style"_s, u"template"_s, u"svg"_s};

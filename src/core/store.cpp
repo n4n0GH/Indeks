@@ -168,7 +168,9 @@ void setFingerprint(qint64 id, const QString &hash, const Fingerprint &print)
     for (const quint32 word : print.bits) {
         values.append(qint64(word));
     }
-    Database::exec(u"INSERT OR REPLACE INTO fingerprints (doc_id, hash, shape, ink, b0, b1, b2, b3, b4, b5, b6, b7) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"_s, values);
+    Database::exec(
+        u"INSERT OR REPLACE INTO fingerprints (doc_id, hash, shape, ink, b0, b1, b2, b3, b4, b5, b6, b7) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,
+        values);
 }
 
 namespace
@@ -368,13 +370,14 @@ bool hasUserData(qint64 id)
     }
     // What is attached to its parts is attached to the document. In one question: a mailbox
     // has a great many parts.
-    return Database::value(u"SELECT EXISTS (SELECT 1 FROM documents c WHERE c.parent_id = ? AND (c.comment <> '' OR c.flagged = 1 "
-                           "OR EXISTS (SELECT 1 FROM document_tags WHERE doc_id = c.id) "
-                           "OR EXISTS (SELECT 1 FROM document_folders WHERE doc_id = c.id) "
-                           "OR EXISTS (SELECT 1 FROM annotations WHERE doc_id = c.id) "
-                           "OR EXISTS (SELECT 1 FROM document_links WHERE a_id = c.id OR b_id = c.id) "
-                           "OR EXISTS (SELECT 1 FROM todos WHERE doc_id = c.id AND done = 0)))"_s,
-                           {id})
+    return Database::value(
+               u"SELECT EXISTS (SELECT 1 FROM documents c WHERE c.parent_id = ? AND (c.comment <> '' OR c.flagged = 1 "
+               "OR EXISTS (SELECT 1 FROM document_tags WHERE doc_id = c.id) "
+               "OR EXISTS (SELECT 1 FROM document_folders WHERE doc_id = c.id) "
+               "OR EXISTS (SELECT 1 FROM annotations WHERE doc_id = c.id) "
+               "OR EXISTS (SELECT 1 FROM document_links WHERE a_id = c.id OR b_id = c.id) "
+               "OR EXISTS (SELECT 1 FROM todos WHERE doc_id = c.id AND done = 0)))"_s,
+               {id})
         .toBool();
 }
 
@@ -383,17 +386,18 @@ static bool hasOwnUserData(qint64 id)
     // A working copy is the user's work only where Indeks can change it, which is text. The
     // copy of a PDF or a picture is made to draw on and is the same file as the original: once
     // the drawings are gone there is nothing of the user's in it.
-    return Database::value(u"SELECT (d.local_copy <> '' AND (d.kind = 1 OR d.mime IN ('text/html', 'application/xhtml+xml'))) "
-                           "OR d.comment <> '' OR d.flagged = 1 "
-                           "OR EXISTS (SELECT 1 FROM document_tags WHERE doc_id = d.id) "
-                           "OR EXISTS (SELECT 1 FROM document_folders WHERE doc_id = d.id) "
-                           "OR EXISTS (SELECT 1 FROM annotations WHERE doc_id = d.id) "
-                           // What it was said to belong with.
-                           "OR EXISTS (SELECT 1 FROM document_links WHERE a_id = d.id OR b_id = d.id) "
-                           // Something that is still to be done about it.
-                           "OR EXISTS (SELECT 1 FROM todos WHERE doc_id = d.id AND done = 0) "
-                           "FROM documents d WHERE d.id = ?"_s,
-                           {id})
+    return Database::value(
+               u"SELECT (d.local_copy <> '' AND (d.kind = 1 OR d.mime IN ('text/html', 'application/xhtml+xml'))) "
+               "OR d.comment <> '' OR d.flagged = 1 "
+               "OR EXISTS (SELECT 1 FROM document_tags WHERE doc_id = d.id) "
+               "OR EXISTS (SELECT 1 FROM document_folders WHERE doc_id = d.id) "
+               "OR EXISTS (SELECT 1 FROM annotations WHERE doc_id = d.id) "
+               // What it was said to belong with.
+               "OR EXISTS (SELECT 1 FROM document_links WHERE a_id = d.id OR b_id = d.id) "
+               // Something that is still to be done about it.
+               "OR EXISTS (SELECT 1 FROM todos WHERE doc_id = d.id AND done = 0) "
+               "FROM documents d WHERE d.id = ?"_s,
+               {id})
         .toBool();
 }
 

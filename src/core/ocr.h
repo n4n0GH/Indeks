@@ -109,11 +109,8 @@ bool isTooSmallForText(const QSize &size);
  * taken only if it is clearly the better one (see parseLayout()): showing an upright page
  * on its head would be worse than leaving one that is not.
  */
-QList<Recognized> recognizeAll(int count,
-                               const std::function<QImage(int)> &image,
-                               const QString &languages,
-                               int parallel = 0,
-                               const std::function<void(int)> &progress = {});
+QList<Recognized>
+recognizeAll(int count, const std::function<QImage(int)> &image, const QString &languages, int parallel = 0, const std::function<void(int)> &progress = {});
 
 /** Recognises text in @p image. @p ok is false if tesseract could not be run. */
 QString recognize(const QImage &image, const QString &languages, bool *ok = nullptr);

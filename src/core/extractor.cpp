@@ -18,8 +18,8 @@
 
 #include <QCryptographicHash>
 #include <QFile>
-#include <QImageReader>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QLocale>
 #include <QStringDecoder>
 
@@ -159,9 +159,9 @@ QString readTextFile(const QString &path, qint64 maxBytes)
 QString rtfToPlainText(const QByteArray &rtf)
 {
     static const QSet<QByteArray> skippedDestinations = {
-        "fonttbl",   "colortbl", "stylesheet", "info",   "pict",     "object",    "header",   "footer",    "headerl", "headerr",
-        "footerl",   "footerr",  "footnote",   "themedata", "datastore", "generator", "listtable", "listoverridetable", "rsidtbl", "xmlnstbl",
-        "latentstyles", "fldinst",
+        "fonttbl",   "colortbl",          "stylesheet", "info",     "pict",         "object",    "header",    "footer",
+        "headerl",   "headerr",           "footerl",    "footerr",  "footnote",     "themedata", "datastore", "generator",
+        "listtable", "listoverridetable", "rsidtbl",    "xmlnstbl", "latentstyles", "fldinst",
     };
 
     QString out;
@@ -371,7 +371,8 @@ Extracted extractContent(const QString &path, const QString &mimeType, Kind kind
     }
 
     if (kind == Kind::Image) {
-        result.wantsOcr = mimeType != "image/svg+xml"_L1 && mimeType != "image/svg+xml-compressed"_L1
+        result.wantsOcr = mimeType != "image/svg+xml"_L1
+            && mimeType != "image/svg+xml-compressed"_L1
             // Icons and the like: looking at the size is free, looking for text in them is not.
             && !Ocr::isTooSmallForText(QImageReader(path).size());
     } else if (kind == Kind::Pdf) {

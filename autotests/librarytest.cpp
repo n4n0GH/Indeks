@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 n4n0
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "library.h"
 #include "database.h"
 #include "databasefolder.h"
 #include "email.h"
@@ -8,7 +9,6 @@
 #include "extractorpool.h"
 #include "indexer.h"
 #include "jsonformat.h"
-#include "library.h"
 #include "mailbox.h"
 #include "maintenance.h"
 #include "ocr.h"
@@ -29,14 +29,14 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
-#include <QThread>
-#include <QRegularExpression>
-#include <QScopeGuard>
 #include <QTest>
+#include <QThread>
 #include <QTransform>
 
 using namespace Indeks;
@@ -119,24 +119,25 @@ QVariantList ids(std::initializer_list<qint64> list)
     return result;
 }
 
-const QByteArray mail = "From: Ada Lovelace <ada@example.org>\r\n"
-                        "To: Charles Babbage <charles@example.org>\r\n"
-                        "Subject: =?UTF-8?Q?Analytical_engine_caf=C3=A9?=\r\n"
-                        "Date: Mon, 02 Mar 2026 10:15:00 +0000\r\n"
-                        "MIME-Version: 1.0\r\n"
-                        "Content-Type: multipart/mixed; boundary=\"XX\"\r\n"
-                        "\r\n"
-                        "--XX\r\n"
-                        "Content-Type: text/plain; charset=utf-8\r\n"
-                        "\r\n"
-                        "The punchcards arrived yesterday.\r\n"
-                        "--XX\r\n"
-                        "Content-Type: text/plain; name=\"notes.txt\"\r\n"
-                        "Content-Disposition: attachment; filename=\"notes.txt\"\r\n"
-                        "Content-Transfer-Encoding: base64\r\n"
-                        "\r\n"
-                        "Zmx1eCBjYXBhY2l0b3I=\r\n"
-                        "--XX--\r\n";
+const QByteArray mail =
+    "From: Ada Lovelace <ada@example.org>\r\n"
+    "To: Charles Babbage <charles@example.org>\r\n"
+    "Subject: =?UTF-8?Q?Analytical_engine_caf=C3=A9?=\r\n"
+    "Date: Mon, 02 Mar 2026 10:15:00 +0000\r\n"
+    "MIME-Version: 1.0\r\n"
+    "Content-Type: multipart/mixed; boundary=\"XX\"\r\n"
+    "\r\n"
+    "--XX\r\n"
+    "Content-Type: text/plain; charset=utf-8\r\n"
+    "\r\n"
+    "The punchcards arrived yesterday.\r\n"
+    "--XX\r\n"
+    "Content-Type: text/plain; name=\"notes.txt\"\r\n"
+    "Content-Disposition: attachment; filename=\"notes.txt\"\r\n"
+    "Content-Transfer-Encoding: base64\r\n"
+    "\r\n"
+    "Zmx1eCBjYXBhY2l0b3I=\r\n"
+    "--XX--\r\n";
 }
 
 class LibraryTest : public QObject
@@ -235,7 +236,8 @@ private Q_SLOTS:
 
         writeFile(m_docs.filePath(u"shopping.txt"_s), "Bananas, oat milk and a pineapple.\n");
         writeFile(m_docs.filePath(u"notes.md"_s), "# Meeting\n\nDiscussed the *quarterly* budget.\n");
-        writeFile(m_docs.filePath(u"page.html"_s), "<html><head><title>T</title><style>p{color:red}</style></head><body><p>Hello <b>zeppelin</b> world</p></body></html>");
+        writeFile(m_docs.filePath(u"page.html"_s),
+                  "<html><head><title>T</title><style>p{color:red}</style></head><body><p>Hello <b>zeppelin</b> world</p></body></html>");
         writeFile(m_docs.filePath(u"letter.rtf"_s), "{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\f0 Dear \\b Ms. Rutherford\\b0 ,\\par caf\\'e9 \\u8364? 5}");
         writeFile(m_docs.filePath(u"message.eml"_s), mail);
         writePdf(m_docs.filePath(u"report.pdf"_s), u"Annual report about hydroelectric turbines"_s);
@@ -571,10 +573,11 @@ private Q_SLOTS:
     {
         // HTML as a browser or an office program puts it on the clipboard: a whole page, with
         // things in it that would have a viewer ask the network.
-        const QString html = u"<!DOCTYPE html><html><head><title>Birds</title><style>p { color: red; }</style></head>"
-                             "<body bgcolor=\"#ffffff\"><p onclick=\"hop()\" style=\"background: url(http://example.org/b.png)\">A bittern stands "
-                             "in the reeds.</p><img src=\"http://example.org/pixel.png\"><script>hop()</script>"
-                             "<p>In a page it is written &lt;img src=&quot;bird.png&quot;&gt; and url(bird.png).</p></body></html>"_s;
+        const QString html =
+            u"<!DOCTYPE html><html><head><title>Birds</title><style>p { color: red; }</style></head>"
+            "<body bgcolor=\"#ffffff\"><p onclick=\"hop()\" style=\"background: url(http://example.org/b.png)\">A bittern stands "
+            "in the reeds.</p><img src=\"http://example.org/pixel.png\"><script>hop()</script>"
+            "<p>In a page it is written &lt;img src=&quot;bird.png&quot;&gt; and url(bird.png).</p></body></html>"_s;
         const qint64 id = m_library->createDocumentFromHtml(u"Birds"_s, html);
         QVERIFY(id > 0);
         QVariantMap info = m_library->documentInfo(id);
@@ -625,8 +628,15 @@ private Q_SLOTS:
         // What counts as the address of a website: one word, http or https, with a host.
         QCOMPARE(WebLink::addressOfText(u"  https://example.org/harbour/log?day=3  \n"_s), QUrl(u"https://example.org/harbour/log?day=3"_s));
         QCOMPARE(WebLink::addressOfText(u"HTTP://Example.org"_s).host(), u"example.org"_s);
-        for (const QString &text : {u"example.org"_s, u"https://"_s, u"ftp://example.org/a"_s, u"file:///etc/passwd"_s, u"see https://example.org"_s,
-                                    u"https://example.org and more"_s, u"https://example.org\nhttps://example.com"_s, u"javascript:alert(1)"_s, QString()}) {
+        for (const QString &text : {u"example.org"_s,
+                                    u"https://"_s,
+                                    u"ftp://example.org/a"_s,
+                                    u"file:///etc/passwd"_s,
+                                    u"see https://example.org"_s,
+                                    u"https://example.org and more"_s,
+                                    u"https://example.org\nhttps://example.com"_s,
+                                    u"javascript:alert(1)"_s,
+                                    QString()}) {
             QVERIFY2(!WebLink::addressOfText(text).isValid(), qPrintable(text));
         }
         QCOMPARE(WebLink::nameFor(QUrl(u"https://www.example.org/harbour/log?day=3"_s)), u"example.org harbour log"_s);
@@ -662,8 +672,7 @@ private Q_SLOTS:
         writeFile(folder.filePath(u"windows.url"_s),
                   "[{000214A0-0000-0000-C000-000000000046}]\r\nProp3=19,2\r\n[InternetShortcut]\r\nIDList=\r\nurl=https://example.com/ketch\r\n");
         const QString wide = u"[InternetShortcut]\r\nURL=https://example.com/wide\r\n"_s;
-        writeFile(folder.filePath(u"wide.url"_s),
-                  QByteArray("\xff\xfe") + QByteArray(reinterpret_cast<const char *>(wide.utf16()), wide.size() * 2));
+        writeFile(folder.filePath(u"wide.url"_s), QByteArray("\xff\xfe") + QByteArray(reinterpret_cast<const char *>(wide.utf16()), wide.size() * 2));
         writeFile(folder.filePath(u"mac.webloc"_s),
                   "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n\t<key>URL</key>\n"
                   "\t<string>https://example.com/quay?a=1&amp;b=2</string>\n</dict>\n</plist>\n");
@@ -707,7 +716,9 @@ private Q_SLOTS:
 
         // Several are turned down in one go, and what is not there is said to be not there.
         told.clear();
-        QCOMPARE(m_library->addFolders({loose, QUrl::fromLocalFile(elsewhere.filePath(u"second.txt"_s)), QUrl::fromLocalFile(elsewhere.filePath(u"nothing"_s))}), 0);
+        QCOMPARE(
+            m_library->addFolders({loose, QUrl::fromLocalFile(elsewhere.filePath(u"second.txt"_s)), QUrl::fromLocalFile(elsewhere.filePath(u"nothing"_s))}),
+            0);
         settle();
         QCOMPARE(told.size(), 2);
         QCOMPARE(m_library->count(u"submarine"_s), 0);
@@ -868,7 +879,8 @@ private Q_SLOTS:
         }
 
         writeScriptDocuments();
-        const QString source = uR"PY("""Sorts what mentions fruit."""
+        const QString source =
+            uR"PY("""Sorts what mentions fruit."""
 import os
 import socket
 
@@ -928,7 +940,8 @@ def process(document):
         const QVariantMap info = m_library->documentInfo(shopping);
         QVERIFY(info.value(u"tags"_s).toStringList().contains(u"fruit"_s));
         QVERIFY(info.value(u"flagged"_s).toBool());
-        QCOMPARE(info.value(u"comment"_s).toString(), u"text, %1 bytes, txt, added %2"_s.arg(info.value(u"size"_s).toLongLong()).arg(QDate::currentDate().year()));
+        QCOMPARE(info.value(u"comment"_s).toString(),
+                 u"text, %1 bytes, txt, added %2"_s.arg(info.value(u"size"_s).toLongLong()).arg(QDate::currentDate().year()));
         QCOMPARE(m_library->notes(shopping).size(), 1); // the same note is not attached twice
         QCOMPARE(m_library->count(u"note:Buy"_s), 1);
         bool grouped = false;
@@ -955,7 +968,9 @@ def process(document):
         // Trying out what is in the editor shows what would be done and does none of it.
         const QVariantMap trial = reportOf(
             [&] {
-                m_library->tryScript(u"Fruit"_s, u"def process(document):\n    document.add_tag('maybe')\n    document.remove_from_group('Kitchen', 'Lists')\n"_s, ids({shopping}));
+                m_library->tryScript(u"Fruit"_s,
+                                     u"def process(document):\n    document.add_tag('maybe')\n    document.remove_from_group('Kitchen', 'Lists')\n"_s,
+                                     ids({shopping}));
             },
             true);
         QVERIFY(trial.value(u"trial"_s).toBool());
@@ -981,7 +996,8 @@ def process(document):
 
         // One that never comes back.
         ScriptHost::setTimeLimit(1500);
-        QCOMPARE(m_library->saveScript(QString(), u"Endless"_s, u"def process(document):\n    document.add_tag('never')\n    while True:\n        pass\n"_s), u"Endless.py"_s);
+        QCOMPARE(m_library->saveScript(QString(), u"Endless"_s, u"def process(document):\n    document.add_tag('never')\n    while True:\n        pass\n"_s),
+                 u"Endless.py"_s);
         QElapsedTimer timer;
         timer.start();
         QVariantMap report = reportOf([&] {
@@ -1031,9 +1047,10 @@ def process(document):
             QSKIP(qPrintable(m_library->scriptsProblem()));
         }
         writeScriptDocuments();
-        QCOMPARE(m_library->saveScript(QString(),
-                                       u"Check"_s,
-                                       u"def process(document):\n    if document.has_tag('first'):\n        document.add_tag('script saw first')\n    document.flag()\n"_s),
+        QCOMPARE(m_library->saveScript(
+                     QString(),
+                     u"Check"_s,
+                     u"def process(document):\n    if document.has_tag('first'):\n        document.add_tag('script saw first')\n    document.flag()\n"_s),
                  u"Check.py"_s);
         const QVariantList actions = {
             QVariantMap{{u"type"_s, u"tag"_s}, {u"name"_s, u"first"_s}},
@@ -1142,31 +1159,34 @@ def process(document):
 
     void mailboxesAreTakenApart()
     {
-        const QByteArray first = "From ada@example.org Mon Mar  2 10:15:00 2026\n"
-                                 "From: Ada Lovelace <ada@example.org>\n"
-                                 "To: Charles Babbage <charles@example.org>\n"
-                                 "Subject: Difference engine\n"
-                                 "Date: Mon, 02 Mar 2026 10:15:00 +0000\n"
-                                 "\n"
-                                 "The cogwheels arrived.\n"
-                                 "\n"
-                                 ">From what I hear they are of brass.\n"
-                                 "\n"
-                                 "From here on it gets technical.\n"
-                                 "\n";
-        const QByteArray second = "From charles@example.org Tue Mar  3 08:00:00 2026\n"
-                                  "From: Charles Babbage <charles@example.org>\n"
-                                  "Subject: Re: Difference engine\n"
-                                  "Date: Tue, 03 Mar 2026 08:00:00 +0000\n"
-                                  "\n"
-                                  "Splendid. Bring the quadrant too.\n"
-                                  "\n";
-        const QByteArray third = "From grace@example.org Wed Mar  4 09:30:00 2026\n"
-                                 "From: Grace Hopper <grace@example.org>\n"
-                                 "Date: Wed, 04 Mar 2026 09:30:00 +0000\n"
-                                 "\n"
-                                 "A moth was found in the relay.\n"
-                                 "\n";
+        const QByteArray first =
+            "From ada@example.org Mon Mar  2 10:15:00 2026\n"
+            "From: Ada Lovelace <ada@example.org>\n"
+            "To: Charles Babbage <charles@example.org>\n"
+            "Subject: Difference engine\n"
+            "Date: Mon, 02 Mar 2026 10:15:00 +0000\n"
+            "\n"
+            "The cogwheels arrived.\n"
+            "\n"
+            ">From what I hear they are of brass.\n"
+            "\n"
+            "From here on it gets technical.\n"
+            "\n";
+        const QByteArray second =
+            "From charles@example.org Tue Mar  3 08:00:00 2026\n"
+            "From: Charles Babbage <charles@example.org>\n"
+            "Subject: Re: Difference engine\n"
+            "Date: Tue, 03 Mar 2026 08:00:00 +0000\n"
+            "\n"
+            "Splendid. Bring the quadrant too.\n"
+            "\n";
+        const QByteArray third =
+            "From grace@example.org Wed Mar  4 09:30:00 2026\n"
+            "From: Grace Hopper <grace@example.org>\n"
+            "Date: Wed, 04 Mar 2026 09:30:00 +0000\n"
+            "\n"
+            "A moth was found in the relay.\n"
+            "\n";
         const QString path = m_docs.filePath(u"archive.mbox"_s);
         writeFile(path, first + second + third);
 
@@ -1233,11 +1253,12 @@ def process(document):
         m_library->addTag(ids({reply}), u"answered"_s);
         m_library->addTag(ids({unnamed}), u"relay"_s);
         QCOMPARE(m_library->count(u"tag:answered"_s), 1);
-        const QByteArray fourth = "From ada@example.org Thu Mar  5 07:00:00 2026\n"
-                                  "From: Ada Lovelace <ada@example.org>\n"
-                                  "Subject: Punch cards\n"
-                                  "\n"
-                                  "A new box of jacquard cards.\n";
+        const QByteArray fourth =
+            "From ada@example.org Thu Mar  5 07:00:00 2026\n"
+            "From: Ada Lovelace <ada@example.org>\n"
+            "Subject: Punch cards\n"
+            "\n"
+            "A new box of jacquard cards.\n";
         QTest::qWait(1100); // the file's time is kept in whole seconds
         writeFile(path, second + fourth);
         m_library->rescanAll();
@@ -1294,7 +1315,10 @@ def process(document):
         // What the search was put together from is kept with it ...
         const QVariantList filters = {
             QVariantMap{{u"type"_s, u"kind"_s}, {u"label"_s, u"PDF documents"_s}, {u"query"_s, u"kind:pdf"_s}},
-            QVariantMap{{u"type"_s, u"words"_s}, {u"label"_s, u"Search: turbines"_s}, {u"query"_s, u"turbines"_s}, {u"data"_s, QVariantMap{{u"text"_s, u"turbines"_s}}}},
+            QVariantMap{{u"type"_s, u"words"_s},
+                        {u"label"_s, u"Search: turbines"_s},
+                        {u"query"_s, u"turbines"_s},
+                        {u"data"_s, QVariantMap{{u"text"_s, u"turbines"_s}}}},
         };
         QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf turbines"_s, filters), id);
         const QVariantList kept = m_library->savedSearchFilters(id);
@@ -1456,10 +1480,11 @@ def process(document):
         // How much a reading is worth: the letters, weighed by how sure tesseract is of them.
         double certainty = -1;
         // Words that stand on end do not count: they are those of a page that lies on its side.
-        Ocr::parseLayout("5\t1\t1\t1\t1\t1\t20\t10\t60\t10\t90\tPipes\n5\t1\t1\t1\t1\t2\t100\t10\t80\t10\t50\t(a)\n5\t1\t1\t1\t1\t3\t150\t10\t20\t10\t-1\tx\n"
-                         "5\t1\t1\t1\t2\t1\t20\t30\t10\t60\t95\tfittings\n",
-                         QSize(200, 100),
-                         &certainty);
+        Ocr::parseLayout(
+            "5\t1\t1\t1\t1\t1\t20\t10\t60\t10\t90\tPipes\n5\t1\t1\t1\t1\t2\t100\t10\t80\t10\t50\t(a)\n5\t1\t1\t1\t1\t3\t150\t10\t20\t10\t-1\tx\n"
+            "5\t1\t1\t1\t2\t1\t20\t30\t10\t60\t95\tfittings\n",
+            QSize(200, 100),
+            &certainty);
         QCOMPARE(certainty, 90.0 * 5 + 50.0);
 
         // How a page is to be turned is kept with its words.
@@ -1612,7 +1637,11 @@ def process(document):
 
         // The same through the library: a folder of pictures becomes searchable.
         const qint64 source = m_library->addSource(QUrl::fromLocalFile(folder.path()));
-        QVERIFY(QTest::qWaitFor([&] { return m_library->count(u"sourceid:%1 is:ocr"_s.arg(source)) == words.size(); }, 60000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return m_library->count(u"sourceid:%1 is:ocr"_s.arg(source)) == words.size();
+            },
+            60000));
         settle();
         for (const QString &word : words) {
             QCOMPARE(m_library->count(u"sourceid:%1 %2"_s.arg(source).arg(word)), 1);
@@ -1640,7 +1669,11 @@ def process(document):
         QSignalSpy messages(m_library.get(), &Library::message);
         const qint64 source = m_library->addSource(QUrl::fromLocalFile(folder.path()));
         const QString scope = u"sourceid:%1"_s.arg(source);
-        QVERIFY(QTest::qWaitFor([&] { return m_library->count(scope) == 6; }, 30000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return m_library->count(scope) == 6;
+            },
+            30000));
         settle();
 
         // Neither took Indeks or the other files with it: those are all read …
@@ -2062,16 +2095,17 @@ def process(document):
         QDir(m_docs.path()).mkdir(u".obsidian"_s);
         QDir(m_docs.path()).mkdir(u"boards"_s);
         // Written with single quotes for readability (and because moc trips over raw strings).
-        const QByteArray plan = QByteArray("{'nodes':["
-                                           "{'id':'g','type':'group','x':-300,'y':-200,'width':700,'height':500,'label':'Greenhouse','color':'4'},"
-                                           "{'id':'a','type':'text','x':-250,'y':-150,'width':200,'height':100,'text':'Order **tomato** seedlings'},"
-                                           "{'id':'b','type':'file','x':100,'y':-150,'width':250,'height':200,'file':'page.html'},"
-                                           "{'id':'c','type':'file','x':100,'y':100,'width':250,'height':100,'file':'../../../../etc/passwd'},"
-                                           "{'id':'d','type':'link','x':500,'y':0,'width':200,'height':100,'url':'https://example.org/trellis'}],"
-                                           "'edges':["
-                                           "{'id':'e1','fromNode':'a','toNode':'b','label':'irrigation'},"
-                                           "{'id':'e2','fromNode':'a','toNode':'d','fromSide':'bottom','toSide':'left','toEnd':'none','fromEnd':'arrow'},"
-                                           "{'id':'e3','fromNode':'a','toNode':'nowhere'}]}")
+        const QByteArray plan = QByteArray(
+                                    "{'nodes':["
+                                    "{'id':'g','type':'group','x':-300,'y':-200,'width':700,'height':500,'label':'Greenhouse','color':'4'},"
+                                    "{'id':'a','type':'text','x':-250,'y':-150,'width':200,'height':100,'text':'Order **tomato** seedlings'},"
+                                    "{'id':'b','type':'file','x':100,'y':-150,'width':250,'height':200,'file':'page.html'},"
+                                    "{'id':'c','type':'file','x':100,'y':100,'width':250,'height':100,'file':'../../../../etc/passwd'},"
+                                    "{'id':'d','type':'link','x':500,'y':0,'width':200,'height':100,'url':'https://example.org/trellis'}],"
+                                    "'edges':["
+                                    "{'id':'e1','fromNode':'a','toNode':'b','label':'irrigation'},"
+                                    "{'id':'e2','fromNode':'a','toNode':'d','fromSide':'bottom','toSide':'left','toEnd':'none','fromEnd':'arrow'},"
+                                    "{'id':'e3','fromNode':'a','toNode':'nowhere'}]}")
                                     .replace('\'', '"');
         writeFile(m_docs.filePath(u"boards/plan.canvas"_s), plan);
         writeFile(m_docs.filePath(u"boards/empty.canvas"_s), "");
@@ -2160,7 +2194,11 @@ def process(document):
         const qint64 source = m_library->addSource(url, u"Archive"_s);
         QVERIFY(source > 0);
         const QString scope = u"sourceid:%1"_s.arg(source);
-        if (!QTest::qWaitFor([&] { return m_library->count(scope) == 2 && !m_library->isBusy(); }, 20000)) {
+        if (!QTest::qWaitFor(
+                [&] {
+                    return m_library->count(scope) == 2 && !m_library->isBusy();
+                },
+                20000)) {
             QSKIP("KIO cannot list tar archives here");
         }
         QCOMPARE(m_library->count(u"dirigible"_s), 1);
@@ -2197,8 +2235,16 @@ def process(document):
         QCOMPARE(m_library->sources().size(), sourcesBefore);
 
         QCOMPARE(m_library->addFolders({folderUrl}), 0); // not yet: the server is asked first
-        QVERIFY(QTest::qWaitFor([&] { return m_library->sources().size() == sourcesBefore + 1; }, 20000));
-        QVERIFY(QTest::qWaitFor([&] { return Store::documentByUrl(looseUrl).isValid() && !m_library->isBusy(); }, 20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return m_library->sources().size() == sourcesBefore + 1;
+            },
+            20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return Store::documentByUrl(looseUrl).isValid() && !m_library->isBusy();
+            },
+            20000));
         const qint64 sent = Store::documentByUrl(looseUrl).sourceId;
         QVERIFY(sent > 0 && sent != source);
         m_library->removeSource(sent);
@@ -2208,7 +2254,11 @@ def process(document):
         // When the location cannot be reached its documents stay in the index.
         QVERIFY(QFile::remove(archive));
         m_library->rescanSource(source);
-        QVERIFY(QTest::qWaitFor([&] { return !m_library->isSourceAvailable(source); }, 20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return !m_library->isSourceAvailable(source);
+            },
+            20000));
         QCOMPARE(m_library->count(scope), 2);
         QCOMPARE(m_library->count(u"dirigible"_s), 1);
         QVERIFY(m_library->documentInfo(doc.id).value(u"offline"_s).toBool());
@@ -2915,7 +2965,8 @@ def process(document):
         };
         const auto alike = [&](const QString &query) {
             QStringList names;
-            QSqlQuery found = Database::exec(u"SELECT d.name FROM documents d WHERE d.trashed = 0 AND "_s + SearchQuery(query).where() + u" ORDER BY d.name"_s, SearchQuery(query).binds());
+            QSqlQuery found = Database::exec(u"SELECT d.name FROM documents d WHERE d.trashed = 0 AND "_s + SearchQuery(query).where() + u" ORDER BY d.name"_s,
+                                             SearchQuery(query).binds());
             while (found.next()) {
                 names.append(found.value(0).toString());
             }
@@ -2947,7 +2998,11 @@ def process(document):
         Database::exec(u"UPDATE fingerprints SET hash = 'stale', shape = 2, b0 = 1 WHERE doc_id = ?"_s, {id(u"scan0004.png"_s)});
         QCOMPARE(alike(u"similar:"_s + first), QStringList({u"scan0001.png"_s}));
         m_library->indexer()->lookAtDocuments();
-        QVERIFY(QTest::qWaitFor([&] { return Store::fingerprint(id(u"scan0006.png"_s)).isValid(); }, 20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return Store::fingerprint(id(u"scan0006.png"_s)).isValid();
+            },
+            20000));
         settle();
         QCOMPARE(alike(u"similar:"_s + first), QStringList({u"scan0001.png"_s, u"scan0003.png"_s, u"scan0004.png"_s}));
         QVERIFY(m_library->activity().isEmpty());
@@ -2983,7 +3038,11 @@ def process(document):
 
         // Once the first files are in, the list of what is going on has the file being read at
         // the top and the waiting ones below it.
-        QVERIFY(QTest::qWaitFor([&] { return m_library->count(scope) > 0; }, 20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return m_library->count(scope) > 0;
+            },
+            20000));
         const QList<QueueItem> activity = m_library->activity();
         QVERIFY(activity.size() > 1);
         QVERIFY(activity.constFirst().isActive());
@@ -3011,9 +3070,17 @@ def process(document):
         m_library.reset();
         m_library = std::make_unique<Library>();
         m_library->start(true);
-        QVERIFY(QTest::qWaitFor([&] { return int(Store::document(culprit).ocr) == int(OcrState::Failed); }, 20000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return int(Store::document(culprit).ocr) == int(OcrState::Failed);
+            },
+            20000));
         QCOMPARE(Database::value(u"SELECT value FROM meta WHERE key = 'ocr_at'"_s).toString(), QString());
-        QVERIFY(QTest::qWaitFor([&] { return m_library->count(scope) == total; }, 60000));
+        QVERIFY(QTest::qWaitFor(
+            [&] {
+                return m_library->count(scope) == total;
+            },
+            60000));
         settle();
         QVERIFY(m_library->activity().isEmpty());
     }

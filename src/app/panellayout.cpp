@@ -11,8 +11,14 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-enum Side { Left = 0, Right = 1 };
-enum Part { Top = 0, Bottom = 1 };
+enum Side {
+    Left = 0,
+    Right = 1
+};
+enum Part {
+    Top = 0,
+    Bottom = 1
+};
 
 // Where a view is on a new installation, and where one that the settings do not know of
 // yet turns up: a view that a later version brings.
@@ -22,7 +28,11 @@ struct Home {
     Part part;
 };
 constexpr Home homes[] = {
-    {"database"_L1, Left, Top}, {"automation"_L1, Left, Top}, {"info"_L1, Right, Top}, {"find"_L1, Right, Top}, {"todo"_L1, Right, Bottom},
+    {"database"_L1, Left, Top},
+    {"automation"_L1, Left, Top},
+    {"info"_L1, Right, Top},
+    {"find"_L1, Right, Top},
+    {"todo"_L1, Right, Bottom},
 };
 }
 

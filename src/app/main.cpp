@@ -25,11 +25,11 @@
 #include <QIcon>
 #include <QNetworkAccessManager>
 #include <QQmlApplicationEngine>
-#include <QThreadPool>
 #include <QQmlNetworkAccessManagerFactory>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QSettings>
+#include <QThreadPool>
 
 #include <algorithm>
 #include <cstdlib>

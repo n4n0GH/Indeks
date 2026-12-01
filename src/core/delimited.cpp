@@ -25,7 +25,8 @@ constexpr int MaxWidthHint = 60;
 bool DelimitedTable::isDelimitedFile(const QString &fileName, const QString &mimeType)
 {
     static const QRegularExpression names(u"\\.(csv|tsv|tab)$"_s, QRegularExpression::CaseInsensitiveOption);
-    return names.match(fileName).hasMatch() || mimeType == "text/csv"_L1 || mimeType == "text/tab-separated-values"_L1 || mimeType == "text/x-comma-separated-values"_L1;
+    return names.match(fileName).hasMatch() || mimeType == "text/csv"_L1 || mimeType == "text/tab-separated-values"_L1
+        || mimeType == "text/x-comma-separated-values"_L1;
 }
 
 QChar DelimitedTable::guessSeparator(const QString &text, const QString &fileName)

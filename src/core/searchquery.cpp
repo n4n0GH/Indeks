@@ -53,10 +53,9 @@ QList<Token> tokenize(const QString &input)
                     current += input[i++];
                 }
                 ++i; // closing quote
-            } else if (c == u':' && token.key.isEmpty() && !sawQuote && !current.isEmpty()
-                       && std::all_of(current.cbegin(), current.cend(), [](QChar ch) {
-                              return ch.isLetter();
-                          })) {
+            } else if (c == u':' && token.key.isEmpty() && !sawQuote && !current.isEmpty() && std::all_of(current.cbegin(), current.cend(), [](QChar ch) {
+                           return ch.isLetter();
+                       })) {
                 token.key = current.toLower();
                 current.clear();
                 ++i;
@@ -378,7 +377,8 @@ SearchQuery::Clause SearchQuery::compileToken(const QString &key, const QString 
         if (lower == "none"_L1) {
             set(u"NOT EXISTS (SELECT 1 FROM document_tags dt WHERE dt.doc_id = d.id)"_s);
         } else {
-            setNarrow(u"EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id WHERE dt.doc_id = d.id AND t.name = ? COLLATE NOCASE)"_s, {value});
+            setNarrow(u"EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id WHERE dt.doc_id = d.id AND t.name = ? COLLATE NOCASE)"_s,
+                      {value});
         }
     } else if (key == "tagid"_L1) {
         setNarrow(u"EXISTS (SELECT 1 FROM document_tags dt WHERE dt.doc_id = d.id AND dt.tag_id = ?)"_s, {value.toLongLong()});
@@ -386,8 +386,9 @@ SearchQuery::Clause SearchQuery::compileToken(const QString &key, const QString 
         if (lower == "none"_L1) {
             set(u"NOT EXISTS (SELECT 1 FROM document_folders df WHERE df.doc_id = d.id)"_s);
         } else {
-            setNarrow(u"EXISTS (SELECT 1 FROM document_folders df JOIN folders f ON f.id = df.folder_id WHERE df.doc_id = d.id AND f.name = ? COLLATE NOCASE)"_s,
-                      {value});
+            setNarrow(
+                u"EXISTS (SELECT 1 FROM document_folders df JOIN folders f ON f.id = df.folder_id WHERE df.doc_id = d.id AND f.name = ? COLLATE NOCASE)"_s,
+                {value});
         }
     } else if (key == "groupid"_L1) {
         setNarrow(u"EXISTS (SELECT 1 FROM document_folders df WHERE df.doc_id = d.id AND df.folder_id = ?)"_s, {value.toLongLong()});
@@ -400,7 +401,9 @@ SearchQuery::Clause SearchQuery::compileToken(const QString &key, const QString 
         bool isNumber = false;
         const qint64 reference = QStringView(value).mid(roughly ? 1 : 0).toLongLong(&isNumber);
         if (isNumber) {
-            set(u"EXISTS (SELECT 1 FROM fingerprints f JOIN fingerprints r ON r.doc_id = ? WHERE f.doc_id = d.id AND %1)"_s.arg(Fingerprint::sqlSimilar(roughly)), {reference});
+            set(u"EXISTS (SELECT 1 FROM fingerprints f JOIN fingerprints r ON r.doc_id = ? WHERE f.doc_id = d.id AND %1)"_s.arg(
+                    Fingerprint::sqlSimilar(roughly)),
+                {reference});
         }
     } else if (key == "partof"_L1) {
         // What a document holds, e.g. the messages of a mailbox, by the document's number.

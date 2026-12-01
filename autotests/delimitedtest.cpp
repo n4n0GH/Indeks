@@ -15,11 +15,12 @@ class DelimitedTest : public QObject
 private Q_SLOTS:
     void readsQuotedCells()
     {
-        const QString text = u"Name,City,Balance,Note\r\n"
-                             "\"Ada Lovelace\",London,\"1,250.50\",\"Wrote \"\"notes\"\"\"\r\n"
-                             "Grace,\"Arlington, VA\",9800,\"First line\nsecond line\"\r\n"
-                             "\r\n"
-                             "Linus,Helsinki,42,\n"_s;
+        const QString text =
+            u"Name,City,Balance,Note\r\n"
+            "\"Ada Lovelace\",London,\"1,250.50\",\"Wrote \"\"notes\"\"\"\r\n"
+            "Grace,\"Arlington, VA\",9800,\"First line\nsecond line\"\r\n"
+            "\r\n"
+            "Linus,Helsinki,42,\n"_s;
         const DelimitedTable table(text, DelimitedTable::guessSeparator(text, u"people.csv"_s));
         QCOMPARE(table.separator(), QChar(u','));
         QCOMPARE(table.rowCount(), 4); // the empty line is no row
@@ -95,9 +96,10 @@ private Q_SLOTS:
     {
         // Values with a bar between spaces, as people and programs write lists. A value may
         // hold a bar itself, and quotes are part of it.
-        const QString text = u"external | 11 Jun 2015  | ada@example.org | spiegel|lage | [a term]\n"
-                             "own | 2 Sep 2026 | linus@example.org | \"quoted\" subject | [another]\n"
-                             "own | 3 Sep 2026 | grace@example.org |  | [third]\n"_s;
+        const QString text =
+            u"external | 11 Jun 2015  | ada@example.org | spiegel|lage | [a term]\n"
+            "own | 2 Sep 2026 | linus@example.org | \"quoted\" subject | [another]\n"
+            "own | 3 Sep 2026 | grace@example.org |  | [third]\n"_s;
         const DelimitedTable::Dialect dialect = DelimitedTable::guessDialect(text, u"hits.txt"_s);
         QCOMPARE(dialect.separator, QChar(u'|'));
         QVERIFY(dialect.spaced);
@@ -125,15 +127,16 @@ private Q_SLOTS:
     {
         // A list of things found: a row of values, and set in below it the text it is
         // about, which may be full of commas and hold a bar between spaces itself.
-        const QString text = u"external | 11 Jun 2015 | ada@example.org | Subject, with a comma | [a term]\n"
-                             "   The text of the first, which goes on, and on | and on.\n"
-                             "own | 2 Sep 2026 | linus@example.org | Second | [another]\n"
-                             "    Two lines\n"
-                             "    of text.  \n"
-                             "\n"
-                             "own | 3 Sep 2026 | grace@example.org | Third | [third]\n"
-                             "own | 4 Sep 2026 | alan@example.org | Fourth | [fourth]\n"
-                             "   The text of the fourth.\n"_s;
+        const QString text =
+            u"external | 11 Jun 2015 | ada@example.org | Subject, with a comma | [a term]\n"
+            "   The text of the first, which goes on, and on | and on.\n"
+            "own | 2 Sep 2026 | linus@example.org | Second | [another]\n"
+            "    Two lines\n"
+            "    of text.  \n"
+            "\n"
+            "own | 3 Sep 2026 | grace@example.org | Third | [third]\n"
+            "own | 4 Sep 2026 | alan@example.org | Fourth | [fourth]\n"
+            "   The text of the fourth.\n"_s;
         const DelimitedTable::Dialect dialect = DelimitedTable::guessDialect(text, u"hits.txt"_s);
         QCOMPARE(dialect.separator, QChar(u'|'));
         QVERIFY(dialect.spaced);

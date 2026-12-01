@@ -381,7 +381,9 @@ void IndexWorker::indexMailbox(qint64 mailboxId, const QueueItem &item)
     const QFileInfo info(path);
     // What the file was when it was looked at; written back at the end, which is what marks
     // the mailbox as read.
-    const qint64 mtime = mailbox.url.isLocalFile() && mailbox.localCopy.isEmpty() ? info.lastModified().toSecsSinceEpoch() : Database::value(u"SELECT mtime FROM documents WHERE id = ?"_s, {mailboxId}).toLongLong();
+    const qint64 mtime = mailbox.url.isLocalFile() && mailbox.localCopy.isEmpty()
+        ? info.lastModified().toSecsSinceEpoch()
+        : Database::value(u"SELECT mtime FROM documents WHERE id = ?"_s, {mailboxId}).toLongLong();
 
     // One pass through the file to see where its messages are. This is the part that takes
     // as long as the file is large; it is given a fifth of the progress bar.
@@ -405,7 +407,8 @@ void IndexWorker::indexMailbox(qint64 mailboxId, const QueueItem &item)
     {
         QSqlQuery query = Database::exec(u"SELECT id, hash, part_offset, part_length, missing FROM documents WHERE parent_id = ?"_s, {mailboxId});
         while (query.next()) {
-            known.insert(query.value(1).toString(), {query.value(0).toLongLong(), query.value(2).toLongLong(), query.value(3).toLongLong(), query.value(4).toBool()});
+            known.insert(query.value(1).toString(),
+                         {query.value(0).toLongLong(), query.value(2).toLongLong(), query.value(3).toLongLong(), query.value(4).toBool()});
         }
     }
 
@@ -573,7 +576,8 @@ void IndexWorker::recoverOcr()
     if (noted.size() == 1) {
         // It was being read alone: that is the one. It is found by name like any other.
         qCWarning(INDEKS_CORE) << "Text recognition is given up for document" << noted.constFirst() << "- Indeks went down while reading it";
-        Database::exec(u"UPDATE documents SET ocr = ? WHERE id = ? AND ocr = ?"_s, {int(OcrState::Failed), noted.constFirst().toLongLong(), int(OcrState::Pending)});
+        Database::exec(u"UPDATE documents SET ocr = ? WHERE id = ? AND ocr = ?"_s,
+                       {int(OcrState::Failed), noted.constFirst().toLongLong(), int(OcrState::Pending)});
     } else {
         for (const QString &id : noted) {
             m_ocrSuspects.insert(id.toLongLong());
@@ -715,10 +719,11 @@ void IndexWorker::lookAtDocuments()
     // Indeks may have read the file anew since. Those that were looked at in vain have one
     // too, without a shape, and are left alone.
     m_lookQueue.clear();
-    QSqlQuery query = Database::exec(u"SELECT d.id FROM documents d LEFT JOIN fingerprints f ON f.doc_id = d.id "
-                                     "WHERE d.kind IN (?, ?) AND d.parent_id = 0 AND d.missing = 0 AND d.trashed = 0 AND (f.doc_id IS NULL OR f.hash <> d.hash) "
-                                     "ORDER BY d.added DESC"_s,
-                                     {int(Kind::Pdf), int(Kind::Image)});
+    QSqlQuery query = Database::exec(
+        u"SELECT d.id FROM documents d LEFT JOIN fingerprints f ON f.doc_id = d.id "
+        "WHERE d.kind IN (?, ?) AND d.parent_id = 0 AND d.missing = 0 AND d.trashed = 0 AND (f.doc_id IS NULL OR f.hash <> d.hash) "
+        "ORDER BY d.added DESC"_s,
+        {int(Kind::Pdf), int(Kind::Image)});
     while (query.next()) {
         m_lookQueue.append(query.value(0).toLongLong());
     }
@@ -787,10 +792,21 @@ void IndexWorker::lookStep()
             Transaction transaction;
             for (const auto &[id, look] : std::as_const(seen)) {
                 // Only for a document that is still there and still holds what was looked at.
-                Database::exec(u"INSERT OR REPLACE INTO fingerprints (doc_id, hash, shape, ink, b0, b1, b2, b3, b4, b5, b6, b7) "
-                               "SELECT id, hash, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM documents WHERE id = ? AND hash = ?"_s,
-                               {int(look.shape), look.ink, qint64(look.bits[0]), qint64(look.bits[1]), qint64(look.bits[2]), qint64(look.bits[3]), qint64(look.bits[4]),
-                                qint64(look.bits[5]), qint64(look.bits[6]), qint64(look.bits[7]), subjects.at(id).id, subjects.at(id).hash});
+                Database::exec(
+                    u"INSERT OR REPLACE INTO fingerprints (doc_id, hash, shape, ink, b0, b1, b2, b3, b4, b5, b6, b7) "
+                    "SELECT id, hash, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM documents WHERE id = ? AND hash = ?"_s,
+                    {int(look.shape),
+                     look.ink,
+                     qint64(look.bits[0]),
+                     qint64(look.bits[1]),
+                     qint64(look.bits[2]),
+                     qint64(look.bits[3]),
+                     qint64(look.bits[4]),
+                     qint64(look.bits[5]),
+                     qint64(look.bits[6]),
+                     qint64(look.bits[7]),
+                     subjects.at(id).id,
+                     subjects.at(id).hash});
             }
             transaction.commit();
             m_lookStored = true;
@@ -898,7 +914,10 @@ Indexer::Indexer(QObject *parent)
             m_current.name = i18nc("@item what is being worked on: the index of all documents", "The index");
             break;
         case IndexWorker::Looking:
-            text = i18ncp("@info:status noting what documents look like, for finding similar ones", "Looking at documents (%1 left)…", "Looking at documents (%1 left)…", qMax(1, total - done));
+            text = i18ncp("@info:status noting what documents look like, for finding similar ones",
+                          "Looking at documents (%1 left)…",
+                          "Looking at documents (%1 left)…",
+                          qMax(1, total - done));
             if (total > 1) {
                 share = double(done) / total;
             }
@@ -1026,11 +1045,11 @@ QList<QueueItem> Indexer::queue() const
     QList<QueueItem> list;
     if (m_phase != IndexWorker::Idle) {
         QueueItem current = m_current;
-        current.state = m_phase == IndexWorker::Scanning      ? QueueItem::Scanning
-            : m_phase == IndexWorker::Recognizing ? QueueItem::Recognizing
-            : m_phase == IndexWorker::Tidying     ? QueueItem::Tidying
-            : m_phase == IndexWorker::Looking     ? QueueItem::Looking
-                                                  : QueueItem::Reading;
+        current.state = m_phase == IndexWorker::Scanning ? QueueItem::Scanning
+            : m_phase == IndexWorker::Recognizing        ? QueueItem::Recognizing
+            : m_phase == IndexWorker::Tidying            ? QueueItem::Tidying
+            : m_phase == IndexWorker::Looking            ? QueueItem::Looking
+                                                         : QueueItem::Reading;
         current.progress = m_fileProgress;
         list.append(current);
     }

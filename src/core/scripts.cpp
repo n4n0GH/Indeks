@@ -158,7 +158,8 @@ bool remove(const QString &file)
 QString description(const QString &source)
 {
     // The docstring: a string that is the first thing in the file after comments.
-    static const QRegularExpression docstring(uR"(\A(?:\s*(?:#[^\n]*)?\n)*\s*[rRuU]?(\"\"\"|'''|\"|')(.*?)\1)"_s, QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression docstring(uR"(\A(?:\s*(?:#[^\n]*)?\n)*\s*[rRuU]?(\"\"\"|'''|\"|')(.*?)\1)"_s,
+                                              QRegularExpression::DotMatchesEverythingOption);
     const QRegularExpressionMatch match = docstring.match(source);
     if (!match.hasMatch()) {
         return {};

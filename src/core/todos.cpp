@@ -126,8 +126,9 @@ QVariantList Todos::all() const
     // What is open before what is done; what has a day before what has none, the nearest day
     // first; and otherwise as they were written down. What is done: the latest first.
     QVariantList result;
-    QSqlQuery query = Database::exec(u"SELECT %1 FROM todos t LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 "
-                                     "ORDER BY t.done, CASE WHEN t.done = 1 THEN -t.finished ELSE 0 END, t.due = '', t.due, t.created, t.id"_s.arg(TodoColumns));
+    QSqlQuery query = Database::exec(
+        u"SELECT %1 FROM todos t LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 "
+        "ORDER BY t.done, CASE WHEN t.done = 1 THEN -t.finished ELSE 0 END, t.due = '', t.due, t.created, t.id"_s.arg(TodoColumns));
     while (query.next()) {
         result.append(readTodo(query, m_warningDays));
     }
@@ -136,7 +137,8 @@ QVariantList Todos::all() const
 
 QVariantMap Todos::todo(qint64 id) const
 {
-    QSqlQuery query = Database::exec(u"SELECT %1 FROM todos t LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 WHERE t.id = ?"_s.arg(TodoColumns), {id});
+    QSqlQuery query =
+        Database::exec(u"SELECT %1 FROM todos t LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 WHERE t.id = ?"_s.arg(TodoColumns), {id});
     return query.next() ? readTodo(query, m_warningDays) : QVariantMap();
 }
 
@@ -144,9 +146,10 @@ QVariantMap Todos::counts() const
 {
     const QString today = QDate::currentDate().toString(Qt::ISODate);
     const QString horizon = QDate::currentDate().addDays(m_warningDays).toString(Qt::ISODate);
-    QSqlQuery query = Database::exec(u"SELECT COALESCE(SUM(done = 0), 0), COALESCE(SUM(done = 0 AND due <> '' AND due < ?), 0), "
-                                     "COALESCE(SUM(done = 0 AND due <> '' AND due >= ? AND due <= ?), 0), COALESCE(SUM(done = 1), 0) FROM todos"_s,
-                                     {today, today, horizon});
+    QSqlQuery query = Database::exec(
+        u"SELECT COALESCE(SUM(done = 0), 0), COALESCE(SUM(done = 0 AND due <> '' AND due < ?), 0), "
+        "COALESCE(SUM(done = 0 AND due <> '' AND due >= ? AND due <= ?), 0), COALESCE(SUM(done = 1), 0) FROM todos"_s,
+        {today, today, horizon});
     query.next();
     return {
         {u"open"_s, query.value(0).toInt()},
@@ -285,8 +288,9 @@ void Todos::writeCalendar()
         return;
     }
     QList<TodoCalendar::Entry> entries;
-    QSqlQuery query = Database::exec(u"SELECT t.id, t.text, t.due, t.created, d.name, d.url FROM todos t "
-                                     "LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 WHERE t.done = 0 AND t.due <> ''"_s);
+    QSqlQuery query = Database::exec(
+        u"SELECT t.id, t.text, t.due, t.created, d.name, d.url FROM todos t "
+        "LEFT JOIN documents d ON d.id = t.doc_id AND t.doc_id <> 0 WHERE t.done = 0 AND t.due <> ''"_s);
     while (query.next()) {
         TodoCalendar::Entry entry;
         entry.id = query.value(0).toLongLong();

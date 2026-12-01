@@ -199,65 +199,66 @@ void TableModel::sortBy(int column, bool numeric, bool descending)
     setSorting(true);
     // Reading every cell of the column and putting a long table in order takes a moment
     // that is not the user interface's.
-    QThreadPool::globalInstance()->start([self = QPointer<TableModel>(this), ticket, table = m_table, source, numeric, descending, first = m_headerRow ? 1 : 0] {
-        const int rows = qMax(0, table->rowCount() - first);
-        QList<int> order(rows);
-        std::iota(order.begin(), order.end(), 0);
-        // What has nothing to be sorted by comes last, whichever way the rest goes.
-        QList<bool> blank(rows);
-        if (numeric) {
-            QList<double> keys(rows);
-            for (int row = 0; row < rows; ++row) {
-                const std::optional<double> value = DelimitedTable::number(table->cell(row + first, source));
-                blank[row] = !value.has_value();
-                keys[row] = value.value_or(0);
-            }
-            std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                if (blank.at(a) != blank.at(b)) {
-                    return blank.at(b);
+    QThreadPool::globalInstance()->start(
+        [self = QPointer<TableModel>(this), ticket, table = m_table, source, numeric, descending, first = m_headerRow ? 1 : 0] {
+            const int rows = qMax(0, table->rowCount() - first);
+            QList<int> order(rows);
+            std::iota(order.begin(), order.end(), 0);
+            // What has nothing to be sorted by comes last, whichever way the rest goes.
+            QList<bool> blank(rows);
+            if (numeric) {
+                QList<double> keys(rows);
+                for (int row = 0; row < rows; ++row) {
+                    const std::optional<double> value = DelimitedTable::number(table->cell(row + first, source));
+                    blank[row] = !value.has_value();
+                    keys[row] = value.value_or(0);
                 }
-                return !blank.at(a) && (descending ? keys.at(a) > keys.at(b) : keys.at(a) < keys.at(b));
-            });
-        } else {
-            // As a dictionary of the user's language has it, whatever the case, and with
-            // the numbers in names counted, not spelt.
-            QCollator collator;
-            collator.setCaseSensitivity(Qt::CaseInsensitive);
-            collator.setNumericMode(true);
-            QList<QCollatorSortKey> keys;
-            keys.reserve(rows);
-            for (int row = 0; row < rows; ++row) {
-                const QString text = table->cell(row + first, source).trimmed();
-                blank[row] = text.isEmpty();
-                keys.append(collator.sortKey(text));
-            }
-            std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-                if (blank.at(a) != blank.at(b)) {
-                    return blank.at(b);
+                std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+                    if (blank.at(a) != blank.at(b)) {
+                        return blank.at(b);
+                    }
+                    return !blank.at(a) && (descending ? keys.at(a) > keys.at(b) : keys.at(a) < keys.at(b));
+                });
+            } else {
+                // As a dictionary of the user's language has it, whatever the case, and with
+                // the numbers in names counted, not spelt.
+                QCollator collator;
+                collator.setCaseSensitivity(Qt::CaseInsensitive);
+                collator.setNumericMode(true);
+                QList<QCollatorSortKey> keys;
+                keys.reserve(rows);
+                for (int row = 0; row < rows; ++row) {
+                    const QString text = table->cell(row + first, source).trimmed();
+                    blank[row] = text.isEmpty();
+                    keys.append(collator.sortKey(text));
                 }
-                const int compared = keys.at(a).compare(keys.at(b));
-                return !blank.at(a) && (descending ? compared > 0 : compared < 0);
-            });
-        }
-        QList<int> place(rows);
-        for (int shown = 0; shown < rows; ++shown) {
-            place[order.at(shown)] = shown;
-        }
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [self, ticket, table, order, place, source, numeric, descending] {
-            if (!self || self->m_sortTicket != ticket || self->m_table != table) {
-                return; // another table by now, or another order
+                std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+                    if (blank.at(a) != blank.at(b)) {
+                        return blank.at(b);
+                    }
+                    const int compared = keys.at(a).compare(keys.at(b));
+                    return !blank.at(a) && (descending ? compared > 0 : compared < 0);
+                });
             }
-            self->beginResetModel();
-            self->m_order = order;
-            self->m_place = place;
-            self->m_sortedBy = source;
-            self->m_sortNumeric = numeric;
-            self->m_sortDescending = descending;
-            self->endResetModel();
-            self->setSorting(false);
-            Q_EMIT self->sortChanged();
+            QList<int> place(rows);
+            for (int shown = 0; shown < rows; ++shown) {
+                place[order.at(shown)] = shown;
+            }
+            QMetaObject::invokeMethod(QCoreApplication::instance(), [self, ticket, table, order, place, source, numeric, descending] {
+                if (!self || self->m_sortTicket != ticket || self->m_table != table) {
+                    return; // another table by now, or another order
+                }
+                self->beginResetModel();
+                self->m_order = order;
+                self->m_place = place;
+                self->m_sortedBy = source;
+                self->m_sortNumeric = numeric;
+                self->m_sortDescending = descending;
+                self->endResetModel();
+                self->setSorting(false);
+                Q_EMIT self->sortChanged();
+            });
         });
-    });
 }
 
 void TableModel::setHeaderRow(bool headerRow)

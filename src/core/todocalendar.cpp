@@ -147,7 +147,9 @@ QString write(const QString &path, const QByteArray &calendar)
             return {};
         }
         if (!content.isEmpty() && !isOwn(content)) {
-            return i18nc("@info", "“%1” is not a calendar that Indeks wrote, so it was left as it is. Move it elsewhere to have the to-dos written there.", path);
+            return i18nc("@info",
+                         "“%1” is not a calendar that Indeks wrote, so it was left as it is. Move it elsewhere to have the to-dos written there.",
+                         path);
         }
     }
     QSaveFile file(path);

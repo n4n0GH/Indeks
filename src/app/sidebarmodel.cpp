@@ -277,92 +277,94 @@ void SidebarModel::rebuild()
     const QHash<QString, std::function<void()>> sections = {
         {u"smart"_s,
          [&] {
-            // Smart groups: built-in searches
-            const QString smart = u"smart"_s;
-            addHeader(items, smart, i18nc("@title:group sidebar", "Smart Groups"));
-            addCounted(smart, u"smart"_s, u"smart:today"_s, i18nc("@item sidebar", "Added Today"), u"view-calendar-day"_s, u"added:today"_s);
-            addCounted(smart, u"smart"_s, u"smart:week"_s, i18nc("@item sidebar", "Added This Week"), u"view-calendar-week"_s, u"added:7d"_s);
-            addCounted(smart, u"smart"_s, u"smart:unfiled"_s, i18nc("@item sidebar", "Not in a Group"), u"folder-open"_s, u"is:unfiled"_s);
-            addCounted(smart, u"smart"_s, u"smart:untagged"_s, i18nc("@item sidebar", "Untagged"), u"tag"_s, u"is:untagged"_s);
-            addCounted(smart, u"smart"_s, u"smart:annotated"_s, i18nc("@item sidebar", "Annotated"), u"draw-freehand"_s, u"is:annotated"_s);
-            addCounted(smart, u"smart"_s, u"smart:duplicates"_s, i18nc("@item sidebar", "Duplicates"), u"edit-copy"_s, u"is:duplicate"_s);
-            if (!m_collapsed.contains(smart)) {
-                wanted.append({u"smart:missing"_s, u"is:missing"_s});
-                const int missing = m_counts.value(u"smart:missing"_s, 0);
-                if (missing > 0 || m_currentKey == "smart:missing"_L1) {
-                    if (Item *item = add(smart, u"smart"_s, u"smart:missing"_s, i18nc("@item sidebar", "Missing Files"), u"dialog-warning"_s, u"is:missing"_s)) {
-                        item->count = missing;
-                    }
-                }
-            }
+             // Smart groups: built-in searches
+             const QString smart = u"smart"_s;
+             addHeader(items, smart, i18nc("@title:group sidebar", "Smart Groups"));
+             addCounted(smart, u"smart"_s, u"smart:today"_s, i18nc("@item sidebar", "Added Today"), u"view-calendar-day"_s, u"added:today"_s);
+             addCounted(smart, u"smart"_s, u"smart:week"_s, i18nc("@item sidebar", "Added This Week"), u"view-calendar-week"_s, u"added:7d"_s);
+             addCounted(smart, u"smart"_s, u"smart:unfiled"_s, i18nc("@item sidebar", "Not in a Group"), u"folder-open"_s, u"is:unfiled"_s);
+             addCounted(smart, u"smart"_s, u"smart:untagged"_s, i18nc("@item sidebar", "Untagged"), u"tag"_s, u"is:untagged"_s);
+             addCounted(smart, u"smart"_s, u"smart:annotated"_s, i18nc("@item sidebar", "Annotated"), u"draw-freehand"_s, u"is:annotated"_s);
+             addCounted(smart, u"smart"_s, u"smart:duplicates"_s, i18nc("@item sidebar", "Duplicates"), u"edit-copy"_s, u"is:duplicate"_s);
+             if (!m_collapsed.contains(smart)) {
+                 wanted.append({u"smart:missing"_s, u"is:missing"_s});
+                 const int missing = m_counts.value(u"smart:missing"_s, 0);
+                 if (missing > 0 || m_currentKey == "smart:missing"_L1) {
+                     if (Item *item =
+                             add(smart, u"smart"_s, u"smart:missing"_s, i18nc("@item sidebar", "Missing Files"), u"dialog-warning"_s, u"is:missing"_s)) {
+                         item->count = missing;
+                     }
+                 }
+             }
          }},
         {u"searches"_s,
          [&] {
-            // Saved searches
-            const QString searches = u"searches"_s;
-            addHeader(items, searches, i18nc("@title:group sidebar", "Saved Searches"));
-            const QVariantList savedSearches = m_library->savedSearches();
-            for (const QVariant &entry : savedSearches) {
-                const QVariantMap search = entry.toMap();
-                const QString query = search.value(u"query"_s).toString();
-                const QString key = "search:"_L1 + search.value(u"id"_s).toString();
-                if (Item *item = add(searches, u"search"_s, key, search.value(u"name"_s).toString(), u"search"_s, query)) {
-                    item->id = search.value(u"id"_s).toLongLong();
-                    item->count = m_counts.value(key, -1);
-                    wanted.append({key, query});
-                }
-            }
+             // Saved searches
+             const QString searches = u"searches"_s;
+             addHeader(items, searches, i18nc("@title:group sidebar", "Saved Searches"));
+             const QVariantList savedSearches = m_library->savedSearches();
+             for (const QVariant &entry : savedSearches) {
+                 const QVariantMap search = entry.toMap();
+                 const QString query = search.value(u"query"_s).toString();
+                 const QString key = "search:"_L1 + search.value(u"id"_s).toString();
+                 if (Item *item = add(searches, u"search"_s, key, search.value(u"name"_s).toString(), u"search"_s, query)) {
+                     item->id = search.value(u"id"_s).toLongLong();
+                     item->count = m_counts.value(key, -1);
+                     wanted.append({key, query});
+                 }
+             }
          }},
         {u"groups"_s,
          [&] {
-            // Groups
-            const QString groups = u"groups"_s;
-            addHeader(items, groups, i18nc("@title:group sidebar", "Groups"));
-            const QVariantList groupList = m_library->groups();
-            for (const QVariant &entry : groupList) {
-                const QVariantMap group = entry.toMap();
-                const QString id = group.value(u"id"_s).toString();
-                if (Item *item = add(groups, u"group"_s, "group:"_L1 + id, group.value(u"name"_s).toString(), u"folder"_s, "groupid:"_L1 + id)) {
-                    item->id = id.toLongLong();
-                    item->count = group.value(u"count"_s).toInt();
-                    item->depth = group.value(u"depth"_s).toInt();
-                }
-            }
+             // Groups
+             const QString groups = u"groups"_s;
+             addHeader(items, groups, i18nc("@title:group sidebar", "Groups"));
+             const QVariantList groupList = m_library->groups();
+             for (const QVariant &entry : groupList) {
+                 const QVariantMap group = entry.toMap();
+                 const QString id = group.value(u"id"_s).toString();
+                 if (Item *item = add(groups, u"group"_s, "group:"_L1 + id, group.value(u"name"_s).toString(), u"folder"_s, "groupid:"_L1 + id)) {
+                     item->id = id.toLongLong();
+                     item->count = group.value(u"count"_s).toInt();
+                     item->depth = group.value(u"depth"_s).toInt();
+                 }
+             }
          }},
         {u"tags"_s,
          [&] {
-            // Tags
-            const QString tags = u"tags"_s;
-            addHeader(items, tags, i18nc("@title:group sidebar", "Tags"));
-            const QVariantList tagList = m_library->tags();
-            for (const QVariant &entry : tagList) {
-                const QVariantMap tag = entry.toMap();
-                const QString id = tag.value(u"id"_s).toString();
-                if (Item *item = add(tags, u"tag"_s, "tag:"_L1 + id, tag.value(u"name"_s).toString(), u"tag"_s, "tagid:"_L1 + id)) {
-                    item->id = id.toLongLong();
-                    item->count = tag.value(u"count"_s).toInt();
-                }
-            }
+             // Tags
+             const QString tags = u"tags"_s;
+             addHeader(items, tags, i18nc("@title:group sidebar", "Tags"));
+             const QVariantList tagList = m_library->tags();
+             for (const QVariant &entry : tagList) {
+                 const QVariantMap tag = entry.toMap();
+                 const QString id = tag.value(u"id"_s).toString();
+                 if (Item *item = add(tags, u"tag"_s, "tag:"_L1 + id, tag.value(u"name"_s).toString(), u"tag"_s, "tagid:"_L1 + id)) {
+                     item->id = id.toLongLong();
+                     item->count = tag.value(u"count"_s).toInt();
+                 }
+             }
          }},
         {u"sources"_s,
          [&] {
-            // Where the documents are
-            const QString sources = u"sources"_s;
-            addHeader(items, sources, i18nc("@title:group sidebar", "Locations"));
-            addCounted(sources, u"place"_s, u"place:local"_s, i18nc("@item sidebar", "Local Storage"), u"folder-database"_s, u"is:local"_s);
-            // Their numbers come with the others, from the background.
-            const QVariantList sourceList = m_library->sources(false);
-            for (const QVariant &entry : sourceList) {
-                const QVariantMap source = entry.toMap();
-                const QString id = source.value(u"id"_s).toString();
-                const bool local = source.value(u"local"_s).toBool();
-                const QString key = CountWorker::sourceKeyPrefix() + id;
-                if (Item *item = add(sources, u"source"_s, key, source.value(u"name"_s).toString(), local ? u"folder"_s : u"folder-remote"_s, "sourceid:"_L1 + id)) {
-                    item->id = id.toLongLong();
-                    item->count = m_counts.value(key, 0);
-                    item->offline = !source.value(u"available"_s).toBool();
-                }
-            }
+             // Where the documents are
+             const QString sources = u"sources"_s;
+             addHeader(items, sources, i18nc("@title:group sidebar", "Locations"));
+             addCounted(sources, u"place"_s, u"place:local"_s, i18nc("@item sidebar", "Local Storage"), u"folder-database"_s, u"is:local"_s);
+             // Their numbers come with the others, from the background.
+             const QVariantList sourceList = m_library->sources(false);
+             for (const QVariant &entry : sourceList) {
+                 const QVariantMap source = entry.toMap();
+                 const QString id = source.value(u"id"_s).toString();
+                 const bool local = source.value(u"local"_s).toBool();
+                 const QString key = CountWorker::sourceKeyPrefix() + id;
+                 if (Item *item =
+                         add(sources, u"source"_s, key, source.value(u"name"_s).toString(), local ? u"folder"_s : u"folder-remote"_s, "sourceid:"_L1 + id)) {
+                     item->id = id.toLongLong();
+                     item->count = m_counts.value(key, 0);
+                     item->offline = !source.value(u"available"_s).toBool();
+                 }
+             }
          }},
     };
     for (const QString &section : std::as_const(m_sectionOrder)) {
@@ -374,8 +376,8 @@ void SidebarModel::rebuild()
     m_wanted = wanted;
 
     const bool sameShape = items.size() == m_items.size() && std::equal(items.cbegin(), items.cend(), m_items.cbegin(), [](const Item &a, const Item &b) {
-        return a.key == b.key;
-    });
+                               return a.key == b.key;
+                           });
     const QString oldQuery = currentQuery();
     const QString oldLabel = currentLabel();
     if (sameShape) {
@@ -393,8 +395,11 @@ void SidebarModel::rebuild()
     if (currentHidden) {
         const QString prefix = m_currentKey.section(u':', 0, 0);
         static const QHash<QString, QString> sectionOfKind = {
-            {u"smart"_s, u"smart"_s}, {u"search"_s, u"searches"_s}, {u"group"_s, u"groups"_s},
-            {u"tag"_s, u"tags"_s},     {u"source"_s, u"sources"_s},
+            {u"smart"_s, u"smart"_s},
+            {u"search"_s, u"searches"_s},
+            {u"group"_s, u"groups"_s},
+            {u"tag"_s, u"tags"_s},
+            {u"source"_s, u"sources"_s},
         };
         currentCollapsed = m_collapsed.contains(sectionOfKind.value(prefix));
     }

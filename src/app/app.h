@@ -5,8 +5,8 @@
 
 #include "activitymodel.h"
 #include "documentmodel.h"
-#include "panellayout.h"
 #include "library.h"
+#include "panellayout.h"
 #include "sidebarmodel.h"
 #include "systemcalendar.h"
 
@@ -327,7 +327,12 @@ protected:
 private:
     QAction *addAction(const QString &name, const QString &text, const QString &icon, const QKeySequence &shortcut, const std::function<void()> &handler);
     QAction *addRequest(const QString &name, const QString &text, const QString &icon, const QKeySequence &shortcut = QKeySequence());
-    QAction *addToggle(const QString &name, const QString &text, const QString &icon, const QKeySequence &shortcut, bool checked, const std::function<void(bool)> &handler);
+    QAction *addToggle(const QString &name,
+                       const QString &text,
+                       const QString &icon,
+                       const QKeySequence &shortcut,
+                       bool checked,
+                       const std::function<void(bool)> &handler);
     void updateActions();
     /** Marks which of the three choices for the preview is the one that holds. */
     void syncPreviewChoice();

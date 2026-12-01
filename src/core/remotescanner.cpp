@@ -117,7 +117,8 @@ void RemoteScanner::scanSource(qint64 sourceId)
     if (!base.path().endsWith(u'/')) {
         base.setPath(base.path() + u'/');
     }
-    const KIO::ListJob::ListFlags listFlags = m_options.indexHidden ? KIO::ListJob::ListFlags(KIO::ListJob::ListFlag::IncludeHidden) : KIO::ListJob::ListFlags();
+    const KIO::ListJob::ListFlags listFlags =
+        m_options.indexHidden ? KIO::ListJob::ListFlags(KIO::ListJob::ListFlag::IncludeHidden) : KIO::ListJob::ListFlags();
     KIO::ListJob *job =
         source.recursive ? KIO::listRecursive(source.url, KIO::HideProgressInfo, listFlags) : KIO::listDir(source.url, KIO::HideProgressInfo, listFlags);
 
@@ -172,7 +173,8 @@ void RemoteScanner::finishListing(qint64 sourceId, KJob *job)
     {
         QSqlQuery query = Database::exec(u"SELECT id, url, size, mtime, missing FROM documents WHERE source_id = ? AND parent_id = 0"_s, {sourceId});
         while (query.next()) {
-            known.insert(query.value(1).toString(), {query.value(0).toLongLong(), query.value(2).toLongLong(), query.value(3).toLongLong(), query.value(4).toBool()});
+            known.insert(query.value(1).toString(),
+                         {query.value(0).toLongLong(), query.value(2).toLongLong(), query.value(3).toLongLong(), query.value(4).toBool()});
         }
     }
 

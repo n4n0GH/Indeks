@@ -86,8 +86,8 @@ QString copiesDir()
 QString cacheDir()
 {
     const QString override = qEnvironmentVariable("INDEKS_DATA_DIR");
-    const QString base = override.isEmpty() ? QString(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/indeks"_L1)
-                                            : QString(override + "/cache"_L1);
+    const QString base =
+        override.isEmpty() ? QString(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/indeks"_L1) : QString(override + "/cache"_L1);
     // The cache stays on this computer. What is in it goes by document numbers, which every
     // database counts for itself, so each database gets a corner of its own.
     const QString chosen = chosenDatabaseDir();

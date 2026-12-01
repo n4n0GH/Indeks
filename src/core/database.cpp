@@ -75,7 +75,12 @@ static bool upgradeRules(QSqlDatabase &db)
             return false;
         }
         while (select.next()) {
-            Rule rule{select.value(0).toLongLong(), select.value(1).toString(), select.value(2).toString(), select.value(3).toBool(), select.value(4).toBool(), {}};
+            Rule rule{select.value(0).toLongLong(),
+                      select.value(1).toString(),
+                      select.value(2).toString(),
+                      select.value(3).toBool(),
+                      select.value(4).toBool(),
+                      {}};
             const QStringList tags = select.value(5).toString().split(u',', Qt::SkipEmptyParts);
             for (const QString &tag : tags) {
                 if (!tag.trimmed().isEmpty()) {
@@ -204,8 +209,8 @@ QSqlDatabase Database::connection()
         // being in this one. That is not left to everyone remembering: the connection is
         // closed here and opened to the database that is in use. That it came to this is a
         // mistake all the same, and said as one.
-        qCCritical(INDEKS_CORE) << "A thread kept its connection to the index while another database was opened; it is opened anew, to"
-                                << Paths::databaseFile() << "- see Library::databaseAboutToChange";
+        qCCritical(INDEKS_CORE) << "A thread kept its connection to the index while another database was opened; it is opened anew, to" << Paths::databaseFile()
+                                << "- see Library::databaseAboutToChange";
         closeConnection();
     }
     t_generation = Paths::databaseGeneration();
@@ -536,25 +541,27 @@ bool Database::migrate(QSqlDatabase &db)
     if (current < 11) {
         // Version 11 keeps the user's list of things to do: a line of text each, a day it is
         // due if there is one (as 2026-11-30, or nothing), and the document it is about.
-        steps += u"CREATE TABLE todos ("
-                 "id INTEGER PRIMARY KEY, "
-                 "text TEXT NOT NULL, "
-                 "doc_id INTEGER NOT NULL DEFAULT 0, "
-                 "due TEXT NOT NULL DEFAULT '', "
-                 "done INTEGER NOT NULL DEFAULT 0, "
-                 "created INTEGER NOT NULL, "
-                 "finished INTEGER NOT NULL DEFAULT 0)"_s;
+        steps +=
+            u"CREATE TABLE todos ("
+            "id INTEGER PRIMARY KEY, "
+            "text TEXT NOT NULL, "
+            "doc_id INTEGER NOT NULL DEFAULT 0, "
+            "due TEXT NOT NULL DEFAULT '', "
+            "done INTEGER NOT NULL DEFAULT 0, "
+            "created INTEGER NOT NULL, "
+            "finished INTEGER NOT NULL DEFAULT 0)"_s;
         steps += u"CREATE INDEX todos_doc ON todos(doc_id)"_s;
     }
     if (current < 12) {
         // Version 12 lets documents be linked to one another, for what belongs together
         // across files. A link has no direction: each pair is kept once, the lower id first,
         // which is what keeps a pair from being there twice.
-        steps += u"CREATE TABLE document_links ("
-                 "a_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, "
-                 "b_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, "
-                 "created INTEGER NOT NULL DEFAULT 0, "
-                 "PRIMARY KEY (a_id, b_id), CHECK (a_id < b_id)) WITHOUT ROWID"_s;
+        steps +=
+            u"CREATE TABLE document_links ("
+            "a_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, "
+            "b_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, "
+            "created INTEGER NOT NULL DEFAULT 0, "
+            "PRIMARY KEY (a_id, b_id), CHECK (a_id < b_id)) WITHOUT ROWID"_s;
         steps += u"CREATE INDEX document_links_b ON document_links(b_id)"_s;
     }
     for (const QString &statement : std::as_const(steps)) {

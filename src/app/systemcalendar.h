@@ -83,7 +83,13 @@ Q_SIGNALS:
 
 private:
     using Reply = std::function<void(const QDBusMessage &)>;
-    void call(const QString &service, const QString &path, const QString &interface, const QString &method, const QVariantList &arguments, const Reply &then, int timeoutMs = 5000);
+    void call(const QString &service,
+              const QString &path,
+              const QString &interface,
+              const QString &method,
+              const QVariantList &arguments,
+              const Reply &then,
+              int timeoutMs = 5000);
     /** Whether Akonadi runs, and if not, whether it can be started. */
     void look(const std::function<void(bool running, bool startable)> &then);
     /** The agent that shows @p file, or nothing. Only to be asked while Akonadi runs. */

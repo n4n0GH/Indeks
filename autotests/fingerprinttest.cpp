@@ -152,8 +152,9 @@ private Q_SLOTS:
         db.setDatabaseName(u":memory:"_s);
         QVERIFY(db.open());
         QSqlQuery query(db);
-        QVERIFY(query.exec(u"CREATE TABLE fingerprints (doc_id INTEGER PRIMARY KEY, shape INTEGER, ink INTEGER, b0 INTEGER, b1 INTEGER, b2 INTEGER, b3 INTEGER, "
-                           "b4 INTEGER, b5 INTEGER, b6 INTEGER, b7 INTEGER)"_s));
+        QVERIFY(
+            query.exec(u"CREATE TABLE fingerprints (doc_id INTEGER PRIMARY KEY, shape INTEGER, ink INTEGER, b0 INTEGER, b1 INTEGER, b2 INTEGER, b3 INTEGER, "
+                       "b4 INTEGER, b5 INTEGER, b6 INTEGER, b7 INTEGER)"_s));
         QRandomGenerator random(7);
         QList<Fingerprint> prints;
         Fingerprint base;
@@ -191,7 +192,8 @@ private Q_SLOTS:
         for (const bool roughly : {false, true}) {
             for (const int reference : {1, 5, 11, 120}) {
                 QSet<int> bySql;
-                QVERIFY2(query.exec(u"SELECT f.doc_id FROM fingerprints f JOIN fingerprints r ON r.doc_id = %1 WHERE %2"_s.arg(reference).arg(Fingerprint::sqlSimilar(roughly))),
+                QVERIFY2(query.exec(u"SELECT f.doc_id FROM fingerprints f JOIN fingerprints r ON r.doc_id = %1 WHERE %2"_s.arg(reference).arg(
+                             Fingerprint::sqlSimilar(roughly))),
                          qPrintable(query.lastError().text()));
                 while (query.next()) {
                     bySql.insert(query.value(0).toInt());

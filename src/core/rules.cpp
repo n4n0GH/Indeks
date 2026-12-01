@@ -150,8 +150,9 @@ qint64 groupId(const QStringList &path, bool create)
         if (name.isEmpty()) {
             return 0;
         }
-        qint64 id = Database::value(u"SELECT id FROM folders WHERE name = ? COLLATE NOCASE AND COALESCE(parent_id, 0) = ? ORDER BY id LIMIT 1"_s, {name, parent})
-                        .toLongLong();
+        qint64 id =
+            Database::value(u"SELECT id FROM folders WHERE name = ? COLLATE NOCASE AND COALESCE(parent_id, 0) = ? ORDER BY id LIMIT 1"_s, {name, parent})
+                .toLongLong();
         if (id == 0) {
             if (!create) {
                 return 0;
@@ -265,7 +266,8 @@ Outcome apply(const QList<qint64> &documents, const QVariantList &actions)
             for (qint64 doc : documents) {
                 // A rule or a script that comes by again does not say the same thing twice.
                 if (!Database::value(u"SELECT 1 FROM annotations WHERE doc_id = ? AND kind = 'note' AND data = ?"_s, {doc, text}).toBool()) {
-                    Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified) VALUES (?, -1, 'note', ?, ?, ?)"_s, {doc, text, now, now});
+                    Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified) VALUES (?, -1, 'note', ?, ?, ?)"_s,
+                                   {doc, text, now, now});
                     notesChanged = true;
                 }
             }

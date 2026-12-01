@@ -82,7 +82,8 @@ QByteArray batchMessage(const IndexOptions &options, const QList<ExtractorPool::
     QByteArray payload;
     QDataStream stream(&payload, QIODevice::WriteOnly);
     stream.setVersion(StreamVersion);
-    stream << quint8(Batch) << options.indexContent << options.ocrEnabled << options.officeConversion << qint32(options.maxContentSizeMb) << quint32(positions.size());
+    stream << quint8(Batch) << options.indexContent << options.ocrEnabled << options.officeConversion << qint32(options.maxContentSizeMb)
+           << quint32(positions.size());
     for (const int position : positions) {
         const ExtractorPool::Request &task = tasks.at(position);
         stream << qint32(position) << task.reading.contentFile << task.reading.name << task.reading.keepTextIfHash << qint64(task.reading.partOffset)

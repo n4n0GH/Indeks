@@ -76,8 +76,29 @@ QString holderOf(const QString &dir)
 bool isNetworkStorage(const QString &path)
 {
     static const QSet<QByteArray> networkTypes = {
-        "nfs", "nfs4", "cifs", "smb", "smb2", "smb3", "smbfs", "ncpfs", "afs", "9p", "ceph", "glusterfs", "lustre", "davfs", "fuse.davfs",
-        "fuse.sshfs", "fuse.gvfsd-fuse", "fuse.rclone", "fuse.kio-fuse", "fuse.cifs", "fuse.glusterfs", "ocfs2", "gfs2",
+        "nfs",
+        "nfs4",
+        "cifs",
+        "smb",
+        "smb2",
+        "smb3",
+        "smbfs",
+        "ncpfs",
+        "afs",
+        "9p",
+        "ceph",
+        "glusterfs",
+        "lustre",
+        "davfs",
+        "fuse.davfs",
+        "fuse.sshfs",
+        "fuse.gvfsd-fuse",
+        "fuse.rclone",
+        "fuse.kio-fuse",
+        "fuse.cifs",
+        "fuse.glusterfs",
+        "ocfs2",
+        "gfs2",
     };
     const QStorageInfo storage(path);
     return storage.isValid() && networkTypes.contains(storage.fileSystemType().toLower());

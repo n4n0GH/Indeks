@@ -266,8 +266,9 @@ public:
             const int id = reserve();
             const QRectF &area = link.area;
             put(id,
-                "<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [" + QByteArray::number(area.left(), 'f', 1) + ' ' + QByteArray::number(area.top(), 'f', 1) + ' '
-                    + QByteArray::number(area.right(), 'f', 1) + ' ' + QByteArray::number(area.bottom(), 'f', 1) + "] /Dest " + destination(link.target) + " >>");
+                "<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [" + QByteArray::number(area.left(), 'f', 1) + ' '
+                    + QByteArray::number(area.top(), 'f', 1) + ' ' + QByteArray::number(area.right(), 'f', 1) + ' ' + QByteArray::number(area.bottom(), 'f', 1)
+                    + "] /Dest " + destination(link.target) + " >>");
             byPage[link.page].append(id);
         }
         // A page lists what can be clicked on it: what Qt put there, and these.
@@ -860,7 +861,11 @@ int main(int argc, char **argv)
     //    for it is only made once everything before that page is settled, which is when the
     //    first of these places on or after that page comes up.
     struct Step {
-        enum Kind { ChapterStart, Picture, HeadingPlace };
+        enum Kind {
+            ChapterStart,
+            Picture,
+            HeadingPlace
+        };
         int position;
         Kind kind;
         int index;

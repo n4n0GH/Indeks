@@ -9,20 +9,20 @@
 
 #include <QBuffer>
 #include <QColorSpace>
-#include <QThread>
-#include <QTemporaryDir>
-#include <QTransform>
-#include <QProcessEnvironment>
-#include <QFile>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QImage>
 #include <QImageReader>
 #include <QMutex>
 #include <QPainter>
 #include <QPdfDocument>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QThread>
+#include <QTransform>
 
 #include <algorithm>
 #include <iterator>
@@ -282,8 +282,8 @@ Page parseLayout(const QByteArray &tsv, const QSize &size, double *certainty)
             const double sure = cells.at(10).toDouble();
             if (sure > 0) {
                 *certainty += sure * std::count_if(word.text.cbegin(), word.text.cend(), [](QChar letter) {
-                    return letter.isLetterOrNumber();
-                });
+                                  return letter.isLetterOrNumber();
+                              });
             }
         }
         words.append(word);
@@ -322,7 +322,8 @@ int defaultParallelism()
     return qMax(1, QThread::idealThreadCount() * 3 / 4);
 }
 
-QList<Recognized> recognizeAll(int count, const std::function<QImage(int)> &image, const QString &languages, int parallel, const std::function<void(int)> &progress)
+QList<Recognized>
+recognizeAll(int count, const std::function<QImage(int)> &image, const QString &languages, int parallel, const std::function<void(int)> &progress)
 {
     QList<Recognized> results(count);
     const QString usable = usableLanguages(languages);

@@ -148,7 +148,18 @@ Result storeFile(const FileJob &job, const Document &existing, const Prepared &p
         QSqlQuery insert = Database::exec(
             u"INSERT INTO documents (source_id, url, name, mime, kind, size, mtime, added, hash, owned, inbox, ocr, pages) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,
-            {job.sourceId, key, name, prepared.mimeType, int(prepared.kind), size, mtime, QDateTime::currentSecsSinceEpoch(), hash, job.owned, job.inbox, int(ocr),
+            {job.sourceId,
+             key,
+             name,
+             prepared.mimeType,
+             int(prepared.kind),
+             size,
+             mtime,
+             QDateTime::currentSecsSinceEpoch(),
+             hash,
+             job.owned,
+             job.inbox,
+             int(ocr),
              extracted.pages});
         result.id = insert.lastInsertId().toLongLong();
         result.created = true;
@@ -198,8 +209,18 @@ qint64 storePart(const Document &parent, const Part &part)
     QSqlQuery insert = Database::exec(
         u"INSERT INTO documents (source_id, url, name, mime, kind, size, mtime, added, hash, parent_id, part_offset, part_length) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,
-        {parent.sourceId, u"indeks-part:%1/new-%2"_s.arg(parent.id).arg(part.offset), name, part.prepared.mimeType, int(part.prepared.kind), part.length, sent,
-         QDateTime::currentSecsSinceEpoch(), part.hash, parent.id, part.offset, part.length});
+        {parent.sourceId,
+         u"indeks-part:%1/new-%2"_s.arg(parent.id).arg(part.offset),
+         name,
+         part.prepared.mimeType,
+         int(part.prepared.kind),
+         part.length,
+         sent,
+         QDateTime::currentSecsSinceEpoch(),
+         part.hash,
+         parent.id,
+         part.offset,
+         part.length});
     const qint64 id = insert.lastInsertId().toLongLong();
     if (id <= 0) {
         return 0;
@@ -273,8 +294,9 @@ Result indexNameOnly(const QUrl &url, qint64 sourceId, qint64 size, qint64 mtime
         Store::renameFullText(existing.id, name);
         return result;
     }
-    QSqlQuery insert = Database::exec(u"INSERT INTO documents (source_id, url, name, mime, kind, size, mtime, added, inbox) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,
-                                      {sourceId, Store::urlKey(url), name, mimeType, int(kind), size, mtime, QDateTime::currentSecsSinceEpoch(), inbox});
+    QSqlQuery insert =
+        Database::exec(u"INSERT INTO documents (source_id, url, name, mime, kind, size, mtime, added, inbox) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"_s,
+                       {sourceId, Store::urlKey(url), name, mimeType, int(kind), size, mtime, QDateTime::currentSecsSinceEpoch(), inbox});
     result.id = insert.lastInsertId().toLongLong();
     if (result.id <= 0) {
         return Result();

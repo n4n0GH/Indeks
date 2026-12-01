@@ -192,7 +192,11 @@ QVariant DocumentModel::data(const QModelIndex &index, int role) const
     case TypeNameRole:
         if (row.parts > 0) {
             // What it is, and how much is in it.
-            return i18ncp("@info type of a document that holds others, e.g. 'Mailbox', and how many", "%2, %1 message", "%2, %1 messages", row.parts, mimeInfo(row.mime).comment);
+            return i18ncp("@info type of a document that holds others, e.g. 'Mailbox', and how many",
+                          "%2, %1 message",
+                          "%2, %1 messages",
+                          row.parts,
+                          mimeInfo(row.mime).comment);
         }
         if (row.kind == int(Kind::Website)) {
             return i18nc("@info type of document", "Website");
@@ -281,7 +285,7 @@ QString DocumentModel::rowsSql(const QString &where) const
            "(SELECT m.value FROM metadata m WHERE m.doc_id = d.id AND m.key = 'emailFrom'), "
            "d.url "
            "FROM documents d WHERE %1 ORDER BY %2 %3, d.id LIMIT %4"_s.arg(where, order, m_sortDescending ? u"DESC"_s : u"ASC"_s)
-        .arg(MaxRows + 1);
+               .arg(MaxRows + 1);
 }
 
 QList<DocumentModel::Row> DocumentModel::partsOf(qint64 id, bool *truncated) const
@@ -683,7 +687,8 @@ void DocumentModel::load(Load load, bool quiet)
     const bool plain = scopeQuery.ftsExpression().isEmpty() && filterQuery.ftsExpression().isEmpty();
     if (plain && !m_lingering.isEmpty()) {
         // A document that belongs into the list again is not held back: it is simply there.
-        QSqlQuery back = Database::exec(u"SELECT d.id FROM documents d WHERE (%1) AND d.id IN (%2)"_s.arg(where, Store::idList(m_lingering.values())), query.binds());
+        QSqlQuery back =
+            Database::exec(u"SELECT d.id FROM documents d WHERE (%1) AND d.id IN (%2)"_s.arg(where, Store::idList(m_lingering.values())), query.binds());
         while (back.next()) {
             m_lingering.remove(back.value(0).toLongLong());
         }
@@ -816,8 +821,8 @@ void DocumentModel::apply(const QList<Row> &found, bool foundTruncated, const QS
 
     const int oldCount = count();
     const bool sameOrder = rows.size() == m_rows.size() && std::equal(rows.cbegin(), rows.cend(), m_rows.cbegin(), [](const Row &a, const Row &b) {
-        return a.id == b.id;
-    });
+                               return a.id == b.id;
+                           });
 
     if (m_excerptTerms != excerptTerms) {
         // Passages found for the same words stay: the list is read anew whenever something

@@ -70,8 +70,8 @@ int reindentInto(QStringView json, int indentWidth, QString &out)
         } else {
             // A number, true, false or null.
             qsizetype end = i + 1;
-            while (end < n && !json[end].isSpace() && json[end] != u',' && json[end] != u'}' && json[end] != u']' && json[end] != u':'
-                   && json[end] != u'"' && json[end] != u'{' && json[end] != u'[') {
+            while (end < n && !json[end].isSpace() && json[end] != u',' && json[end] != u'}' && json[end] != u']' && json[end] != u':' && json[end] != u'"'
+                   && json[end] != u'{' && json[end] != u'[') {
                 ++end;
             }
             out += json.mid(i, end - i);

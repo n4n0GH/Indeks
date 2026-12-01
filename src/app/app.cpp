@@ -5,20 +5,20 @@
 
 #include "databasechoice.h"
 #include "databasefolder.h"
+#include "fingerprint.h"
 #include "indekssettings.h"
 #include "office.h"
 #include "paths.h"
-#include "fingerprint.h"
 #include "store.h"
 #include "weblink.h"
 #include "welcome.h"
 
 #include <KApplicationTrader>
 #include <KIO/ApplicationLauncherJob>
-#include <KIconLoader>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenFileManagerWindowJob>
 #include <KIO/OpenUrlJob>
+#include <KIconLoader>
 #include <KJobWindows>
 #include <KLocalizedString>
 #include <KService>
@@ -83,13 +83,22 @@ const QStringList previewBarActions = {QStringLiteral("doc_edit"), QStringLitera
 const QStringList formerActions = {QStringLiteral("add_files")};
 // What stood at fixed places at the far end of the toolbar before it could be chosen, in
 // that order, the flexible space that keeps it at that end first.
-const QStringList formerlyFixedInToolbar = {QStringLiteral("spacer"),       QStringLiteral("search_field"), QStringLiteral("search_advanced"),
-                                            QStringLiteral("save_search"),  QStringLiteral("menu_preview")};
+const QStringList formerlyFixedInToolbar = {QStringLiteral("spacer"),
+                                            QStringLiteral("search_field"),
+                                            QStringLiteral("search_advanced"),
+                                            QStringLiteral("save_search"),
+                                            QStringLiteral("menu_preview")};
 // The two buttons for the preview, which one button with a menu stands for now.
 const QStringList formerPreviewButtons = {QStringLiteral("view_preview"), QStringLiteral("view_preview_beside")};
 // What is done to the table in the preview, to the column of the cell that is chosen there.
 constexpr QLatin1StringView tableActions[] = {
-    "table_sort_az"_L1, "table_sort_za"_L1, "table_sort_smallest"_L1, "table_sort_largest"_L1, "table_unsort"_L1, "table_hide_column"_L1, "table_show_columns"_L1,
+    "table_sort_az"_L1,
+    "table_sort_za"_L1,
+    "table_sort_smallest"_L1,
+    "table_sort_largest"_L1,
+    "table_unsort"_L1,
+    "table_hide_column"_L1,
+    "table_show_columns"_L1,
 };
 // A script that keeps failing for a rule is not complained about more often than this.
 constexpr qint64 ScriptComplaintIntervalSecs = 60;
@@ -121,7 +130,8 @@ App::App(QObject *parent)
         QStringList toolbar;
         const QStringList chosen = config->toolbarActions();
         for (const QString &name : chosen) {
-            if (previewBarActions.contains(name) || formerActions.contains(name) || (name == "separator"_L1 && (toolbar.isEmpty() || toolbar.constLast() == "separator"_L1))
+            if (previewBarActions.contains(name) || formerActions.contains(name)
+                || (name == "separator"_L1 && (toolbar.isEmpty() || toolbar.constLast() == "separator"_L1))
                 || (name == "spacer"_L1 && toolbar.contains(name))) {
                 continue;
             }
@@ -397,7 +407,8 @@ void App::setupActions()
         if (made == 0) {
             Q_EMIT passiveMessage(i18nc("@info", "The selected documents are linked with one another already."));
         } else if (made > 0) {
-            Q_EMIT passiveMessage(i18ncp("@info", "The %1 selected document is linked now.", "The %1 selected documents are linked with one another now.", int(ids.size())));
+            Q_EMIT passiveMessage(
+                i18ncp("@info", "The %1 selected document is linked now.", "The %1 selected documents are linked with one another now.", int(ids.size())));
         }
     });
     // One action for working on the document itself. What that means depends on the document:
@@ -483,17 +494,22 @@ void App::setupActions()
     addToggle(u"todos_calendar"_s, i18nc("@action", "Keep To-Dos with a Deadline in a Calendar"), u"view-calendar-tasks"_s, {}, false, [this](bool checked) {
         setTodoCalendar(checked);
     });
-    addToggle(u"todos_calendar_system"_s, i18nc("@action", "Show the Calendar of To-Dos in the System Calendar"), u"view-calendar"_s, {}, false, [this](bool checked) {
-        // Marking the command says how things are (syncTodoCalendar()) and comes by here too.
-        if (checked == m_systemCalendar->isShown() || m_systemCalendar->isBusy() || !m_library->todos()->calendarEnabled()) {
-            return;
-        }
-        if (checked) {
-            m_systemCalendar->add();
-        } else {
-            m_systemCalendar->remove(m_library->todos()->calendarFile());
-        }
-    });
+    addToggle(u"todos_calendar_system"_s,
+              i18nc("@action", "Show the Calendar of To-Dos in the System Calendar"),
+              u"view-calendar"_s,
+              {},
+              false,
+              [this](bool checked) {
+                  // Marking the command says how things are (syncTodoCalendar()) and comes by here too.
+                  if (checked == m_systemCalendar->isShown() || m_systemCalendar->isBusy() || !m_library->todos()->calendarEnabled()) {
+                      return;
+                  }
+                  if (checked) {
+                      m_systemCalendar->add();
+                  } else {
+                      m_systemCalendar->remove(m_library->todos()->calendarFile());
+                  }
+              });
     addAction(u"todos_calendar_file"_s, i18nc("@action", "Show the Calendar File of To-Dos in File Manager"), u"system-file-manager"_s, {}, [this] {
         KIO::highlightInFileManager({QUrl::fromLocalFile(m_library->todos()->calendarFile())});
     });
@@ -559,11 +575,15 @@ void App::setupActions()
     // View
     // Each of the two panels by the keys other programs have for theirs, and by the
     // function key it has had here from the start.
-    QAction *leftPanel =
-        addToggle(u"view_left_sidebar"_s, i18nc("@action", "Show Sidebar"), u"sidebar-expand-left"_s, Qt::CTRL | Qt::Key_B, config->leftSidebarVisible(), [config](bool checked) {
-            config->setLeftSidebarVisible(checked);
-            config->save();
-        });
+    QAction *leftPanel = addToggle(u"view_left_sidebar"_s,
+                                   i18nc("@action", "Show Sidebar"),
+                                   u"sidebar-expand-left"_s,
+                                   Qt::CTRL | Qt::Key_B,
+                                   config->leftSidebarVisible(),
+                                   [config](bool checked) {
+                                       config->setLeftSidebarVisible(checked);
+                                       config->save();
+                                   });
     mainCollection()->setDefaultShortcuts(leftPanel, {Qt::CTRL | Qt::Key_B, Qt::Key_F9});
     QAction *rightPanel = addToggle(u"view_right_sidebar"_s,
                                     i18nc("@action", "Show Side Panel"),
@@ -662,9 +682,14 @@ void App::setupActions()
             syncDocumentView(); // also when it was sorted by this already: the mark stays
         })->setCheckable(true);
     }
-    addToggle(u"sort_descending"_s, i18nc("@action", "Sort Documents in Descending Order"), u"view-sort-descending"_s, {}, m_documents->sortDescending(), [this](bool checked) {
-        m_documents->setSortDescending(checked);
-    });
+    addToggle(u"sort_descending"_s,
+              i18nc("@action", "Sort Documents in Descending Order"),
+              u"view-sort-descending"_s,
+              {},
+              m_documents->sortDescending(),
+              [this](bool checked) {
+                  m_documents->setSortDescending(checked);
+              });
     connect(m_documents, &DocumentModel::sortChanged, this, &App::syncDocumentView);
     syncDocumentView();
 
@@ -848,7 +873,7 @@ void App::updateActions()
                 application = name;
             }
         }
-        open->setText(!any                    ? i18nc("@action", "Open File")
+        open->setText(!any                        ? i18nc("@action", "Open File")
                           : application.isEmpty() ? i18nc("@action", "Open in Default Application")
                                                   : i18nc("@action %1 is the name of an application", "Open in %1", application));
     }
@@ -898,7 +923,7 @@ void App::updateActions()
     enable(u"apply_rule"_s, onRules && m_currentRule > 0);
     if (QAction *remove = action(u"automation_delete"_s)) {
         remove->setEnabled((onRules && m_currentRule > 0) || (onScripts && !m_currentScript.isEmpty()));
-        remove->setText(onRules     ? i18nc("@action", "Delete Rule…")
+        remove->setText(onRules         ? i18nc("@action", "Delete Rule…")
                             : onScripts ? i18nc("@action", "Move Script to Trash…")
                                         : i18nc("@action", "Delete Selected Rule or Script…"));
     }
@@ -1034,15 +1059,20 @@ void App::reportScript(const QVariantMap &report)
             return;
         }
         m_scriptComplaints.insert(name, now);
-        Q_EMIT scriptMessage(problem.isEmpty()
-                                 ? i18ncp("@info", "The script “%2” of the rule “%3” failed on %1 document.", "The script “%2” of the rule “%3” failed on %1 documents.", failed, name, rule)
-                                 : i18nc("@info", "The script “%1” of the rule “%2” did not get through.", name, rule));
+        Q_EMIT scriptMessage(problem.isEmpty() ? i18ncp("@info",
+                                                        "The script “%2” of the rule “%3” failed on %1 document.",
+                                                        "The script “%2” of the rule “%3” failed on %1 documents.",
+                                                        failed,
+                                                        name,
+                                                        rule)
+                                               : i18nc("@info", "The script “%1” of the rule “%2” did not get through.", name, rule));
         return;
     }
     if (!problem.isEmpty()) {
         Q_EMIT scriptMessage(i18nc("@info", "The script “%1” did not get through.", name));
     } else if (report.value(u"stopped"_s).toBool()) {
-        Q_EMIT scriptMessage(i18ncp("@info", "The script “%2” was stopped after %1 document.", "The script “%2” was stopped after %1 documents.", documents, name));
+        Q_EMIT scriptMessage(
+            i18ncp("@info", "The script “%2” was stopped after %1 document.", "The script “%2” was stopped after %1 documents.", documents, name));
     } else if (failed > 0) {
         Q_EMIT scriptMessage(i18ncp("@info", "The script “%2” failed on %1 document.", "The script “%2” failed on %1 documents.", failed, name));
     } else if (documents == 1) {
@@ -1050,8 +1080,9 @@ void App::reportScript(const QVariantMap &report)
                                           : i18nc("@info", "The script “%1” ran on the document and found nothing to do.", name));
     } else {
         const QString ran = i18ncp("@info", "The script “%2” ran on %1 document.", "The script “%2” ran on %1 documents.", documents, name);
-        const QString did = changed == 0 ? i18nc("@info what a script did; follows how many documents it ran on", "It found nothing to do.")
-                                         : i18ncp("@info what a script did; follows how many documents it ran on", "It changed %1 of them.", "It changed %1 of them.", changed);
+        const QString did = changed == 0
+            ? i18nc("@info what a script did; follows how many documents it ran on", "It found nothing to do.")
+            : i18ncp("@info what a script did; follows how many documents it ran on", "It changed %1 of them.", "It changed %1 of them.", changed);
         Q_EMIT scriptMessage(i18nc("@info two sentences about a script that ran", "%1 %2", ran, did));
     }
 }
@@ -1188,7 +1219,9 @@ void App::syncPreviewChoice()
     const bool visible = config->previewVisible();
     const bool beside = config->previewBeside();
     // Whichever was clicked has changed its own mark by then; all three say how it is.
-    const std::pair<QLatin1StringView, bool> choices[] = {{"preview_none"_L1, !visible}, {"preview_below"_L1, visible && !beside}, {"preview_beside"_L1, visible && beside}};
+    const std::pair<QLatin1StringView, bool> choices[] = {{"preview_none"_L1, !visible},
+                                                          {"preview_below"_L1, visible && !beside},
+                                                          {"preview_beside"_L1, visible && beside}};
     for (const auto &[name, chosen] : choices) {
         if (QAction *choice = action(name)) {
             choice->setChecked(chosen);
@@ -1291,8 +1324,9 @@ void App::updatePanelActions()
     for (const QString &view : views) {
         const QString title = m_panels->title(view);
         if (QAction *move = action(u"panel_move_"_s + view)) {
-            move->setText(m_panels->sideOf(view) == "left"_L1 ? i18nc("@action %1 is what a view of a panel is called, e.g. To-Do", "Move %1 to the Right Panel", title)
-                                                              : i18nc("@action %1 is what a view of a panel is called, e.g. To-Do", "Move %1 to the Left Panel", title));
+            move->setText(m_panels->sideOf(view) == "left"_L1
+                              ? i18nc("@action %1 is what a view of a panel is called, e.g. To-Do", "Move %1 to the Right Panel", title)
+                              : i18nc("@action %1 is what a view of a panel is called, e.g. To-Do", "Move %1 to the Left Panel", title));
         }
         if (QAction *split = action(u"panel_split_"_s + view)) {
             const bool below = m_panels->partOf(view) == "bottom"_L1;
@@ -1607,7 +1641,11 @@ bool App::takeClipboard()
 
     m_clipping = {
         {u"formats"_s, formats},
-        {u"format"_s, pictureFirst ? u"picture"_s : address ? u"website"_s : m_clippedHtml.isEmpty() ? u"text"_s : u"html"_s},
+        {u"format"_s,
+         pictureFirst                  ? u"picture"_s
+             : address                 ? u"website"_s
+             : m_clippedHtml.isEmpty() ? u"text"_s
+                                       : u"html"_s},
         {u"text"_s, m_clippedText.left(1200).trimmed()},
         {u"textName"_s, nameFromText(m_clippedText)},
         {u"websiteName"_s, address ? WebLink::nameFor(m_clippedAddress) : QString()},
@@ -1894,7 +1932,8 @@ QVariantList App::toolbarCandidates()
         // the lasting ones. Where a view of the panels is, is said at the view itself and
         // changes what the command is called, which is nothing for a button either.
         if (name.isEmpty() || fixed.contains(name) || previewBarActions.contains(name) || candidate->text().isEmpty() || name.startsWith(scriptActionPrefix)
-            || name.startsWith("panel_move_"_L1) || name.startsWith("panel_split_"_L1) || name.startsWith("panel_earlier_"_L1) || name.startsWith("panel_later_"_L1)) {
+            || name.startsWith("panel_move_"_L1) || name.startsWith("panel_split_"_L1) || name.startsWith("panel_earlier_"_L1)
+            || name.startsWith("panel_later_"_L1)) {
             continue;
         }
         actions.append(toolbarItem(name));

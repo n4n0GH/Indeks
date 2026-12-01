@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 n4n0
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include "excerpt.h"
 #include "searchquery.h"
+#include "excerpt.h"
 
 #include <QDateTime>
 #include <QTest>
@@ -112,7 +112,8 @@ private Q_SLOTS:
     {
         const QString text = u"The quarterly report was late.\nNobody had read the Reports of the year before, and the café stayed closed."_s;
         // From the beginning of a word, whatever the case; every hit in the passage is marked.
-        QCOMPARE(excerpt(text, {u"report"_s}), u"The quarterly <b>report</b> was late. Nobody had read the <b>Report</b>s of the year before, and the café stayed closed."_s);
+        QCOMPARE(excerpt(text, {u"report"_s}),
+                 u"The quarterly <b>report</b> was late. Nobody had read the <b>Report</b>s of the year before, and the café stayed closed."_s);
         // Not in the middle of a word.
         QVERIFY(excerpt(text, {u"port"_s}).isEmpty());
         // Accents do not matter, in either direction.

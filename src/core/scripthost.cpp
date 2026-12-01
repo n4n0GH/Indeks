@@ -280,7 +280,8 @@ public:
             return false;
         }
         if (!reply.value("ready"_L1).toBool()) {
-            *problem = i18nc("@info %1 is Python's own description of the error", "The script cannot be run as it is:\n%1", reply.value("failed"_L1).toString());
+            *problem =
+                i18nc("@info %1 is Python's own description of the error", "The script cannot be run as it is:\n%1", reply.value("failed"_L1).toString());
             stop();
             return false;
         }
@@ -299,8 +300,10 @@ public:
             QJsonObject reply;
             const int left = limit - int(timer.elapsed());
             if (left <= 0) {
-                answer.problem = i18ncp("@info", "The script took longer than %1 second over this document and was stopped.",
-                                        "The script took longer than %1 seconds over this document and was stopped.", qMax(1, limit / 1000));
+                answer.problem = i18ncp("@info",
+                                        "The script took longer than %1 second over this document and was stopped.",
+                                        "The script took longer than %1 seconds over this document and was stopped.",
+                                        qMax(1, limit / 1000));
             } else if (receive(&reply, left, &answer.problem, &answer.cancelled)) {
                 if (reply.value("need"_L1).toString() == "text"_L1) {
                     send({{u"text"_s, text()}});
@@ -355,7 +358,9 @@ private:
                 return false;
             }
             if (timer.elapsed() >= timeoutMs) {
-                *problem = i18ncp("@info", "The script did not answer within %1 second and was stopped.", "The script did not answer within %1 seconds and was stopped.",
+                *problem = i18ncp("@info",
+                                  "The script did not answer within %1 second and was stopped.",
+                                  "The script did not answer within %1 seconds and was stopped.",
                                   qMax(1, timeoutMs / 1000));
                 return false;
             }
@@ -534,7 +539,13 @@ int ScriptWorker::applyRule(const ScriptRequest &request, qint64 ruleId, bool *t
     return int(matches.size());
 }
 
-void ScriptWorker::runScript(quint64 ticket, const QString &file, const QString &givenSource, bool trial, const QList<qint64> &documents, const QString &rule, bool *took)
+void ScriptWorker::runScript(quint64 ticket,
+                             const QString &file,
+                             const QString &givenSource,
+                             bool trial,
+                             const QList<qint64> &documents,
+                             const QString &rule,
+                             bool *took)
 {
     const QString name = file.endsWith(".py"_L1) ? file.chopped(3) : file;
     QVariantList entries;
@@ -551,7 +562,8 @@ void ScriptWorker::runScript(quint64 ticket, const QString &file, const QString 
             problem = i18nc("@info", "The script “%1” is not there any more.", name);
         } else if (Scripts::needApproval() && !Scripts::isAllowed(source)) {
             problem = i18nc("@info",
-                            "The script “%1” has not been allowed on this computer yet. It was written or changed somewhere else; read it under Scripts and allow it there if it is what you expect.",
+                            "The script “%1” has not been allowed on this computer yet. It was written or changed somewhere else; read it under Scripts and "
+                            "allow it there if it is what you expect.",
                             name);
         }
     }
@@ -771,10 +783,11 @@ QString ScriptHost::problem()
         // Nothing to install would help: the sandbox of a Flatpak is asked of Flatpak.
         found = i18nc("@info", "Scripts run in a sandbox, and this Flatpak has no way to ask for one: the program flatpak-spawn is missing from its runtime.");
     } else if (!inFlatpak && bwrapPath().isEmpty()) {
-        found = i18nc("@info %1 is the name of a software package",
-                      "Scripts run in a sandbox that the program bubblewrap (bwrap) provides, which is not installed on this computer. Install the package “%1” with "
-                      "the software manager of your system, then start Indeks again.",
-                      u"bubblewrap"_s);
+        found = i18nc(
+            "@info %1 is the name of a software package",
+            "Scripts run in a sandbox that the program bubblewrap (bwrap) provides, which is not installed on this computer. Install the package “%1” with "
+            "the software manager of your system, then start Indeks again.",
+            u"bubblewrap"_s);
     } else {
         // Installed is not the same as allowed to make a sandbox: try it out.
         const Launch launch = sandboxed({}, {pythonPath(), u"-c"_s, u"pass"_s});
@@ -786,8 +799,9 @@ QString ScriptHost::problem()
             probe.waitForFinished(1000);
             const QString said = lastLines(probe.readAllStandardError(), 3);
             qCInfo(INDEKS_CORE) << "The sandbox for scripts cannot be used:" << said;
-            found = said.isEmpty() ? i18nc("@info", "The sandbox that scripts run in cannot be set up on this computer.")
-                                   : i18nc("@info %1 is the error message of the sandbox program", "The sandbox that scripts run in cannot be set up on this computer: %1", said);
+            found = said.isEmpty()
+                ? i18nc("@info", "The sandbox that scripts run in cannot be set up on this computer.")
+                : i18nc("@info %1 is the error message of the sandbox program", "The sandbox that scripts run in cannot be set up on this computer: %1", said);
         }
     }
     return found;

@@ -22,8 +22,9 @@ private Q_SLOTS:
 
         // ------------------------------------------------------------------ plain text
         QTest::newRow("empty") << QString() << Guess::Plain;
-        QTest::newRow("prose") << u"Dear Ms. Rutherford,\n\nthank you for your letter, which arrived on Monday.\nI will answer in full next week.\n\nKind regards\n"_s
-                               << Guess::Plain;
+        QTest::newRow("prose")
+            << u"Dear Ms. Rutherford,\n\nthank you for your letter, which arrived on Monday.\nI will answer in full next week.\n\nKind regards\n"_s
+            << Guess::Plain;
         // Lines that are kept apart by line breaks must not be run together.
         QTest::newRow("address") << u"Ada Lovelace\n12 St James's Square\nLondon\n"_s << Guess::Plain;
         QTest::newRow("a list with dashes") << u"To buy:\n- bananas\n- oat milk\n- a pineapple\n"_s << Guess::Plain;
@@ -43,11 +44,13 @@ private Q_SLOTS:
         QTest::newRow("a heading and bold text") << u"# Status\n\n**Not verified.** Most of it is hearsay.\n"_s << Guess::Markdown;
         QTest::newRow("code in fences") << u"Run it like this:\n\n```\npython3 sweep.py\n```\n"_s << Guess::Markdown;
         QTest::newRow("a table in Markdown") << u"| Name | Town |\n| --- | --- |\n| Ada | London |\n| Linus | Helsinki |\n"_s << Guess::Markdown;
-        QTest::newRow("links alone") << u"[One](https://example.org/1) and [two](notes.md) are worth reading.\nSo is [three](https://example.org/3).\n"_s << Guess::Markdown;
+        QTest::newRow("links alone") << u"[One](https://example.org/1) and [two](notes.md) are worth reading.\nSo is [three](https://example.org/3).\n"_s
+                                     << Guess::Markdown;
         QTest::newRow("things to do") << u"- [ ] call the plumber\n- [x] pay the rent\n"_s << Guess::Markdown;
         QTest::newRow("bold and code") << u"Use `git status` and `git diff` first.\n\n**Never** push without looking.\n"_s << Guess::Markdown;
         // What stands in a fence is code, whatever it looks like.
-        QTest::newRow("a comment in a fence") << u"# Setup\n\n```\n# install it\n# then run it\nmake install\n```\n\nDone.\n\n## After\n\nNothing.\n"_s << Guess::Markdown;
+        QTest::newRow("a comment in a fence") << u"# Setup\n\n```\n# install it\n# then run it\nmake install\n```\n\nDone.\n\n## After\n\nNothing.\n"_s
+                                              << Guess::Markdown;
 
         // ---------------------------------------------------------------------- tables
         QTest::newRow("tabs") << u"name\ttown\nAda\tLondon\nLinus\tHelsinki\n"_s << Guess::Table;
@@ -61,11 +64,10 @@ private Q_SLOTS:
         // Bars between spaces, where a value holds a bar itself.
         QTest::newRow("bars between spaces") << u"own | 1 Sep | spiegel|lage\nown | 2 Sep | none\nother | 3 Sep | none\n"_s << Guess::Table;
         // A list of things found, each with its text set in below it.
-        QTest::newRow("rows with text below them")
-            << u"external | 11 Jun 2015 | ada@example.org | [a term]\n   The text of the first, with commas, and more.\n"
-               "own | 2 Sep 2026 | linus@example.org | [another]\n   The text of the second.\n"
-               "own | 3 Sep 2026 | grace@example.org | [third]\n   The text of the third.\n"_s
-            << Guess::Table;
+        QTest::newRow("rows with text below them") << u"external | 11 Jun 2015 | ada@example.org | [a term]\n   The text of the first, with commas, and more.\n"
+                                                      "own | 2 Sep 2026 | linus@example.org | [another]\n   The text of the second.\n"
+                                                      "own | 3 Sep 2026 | grace@example.org | [third]\n   The text of the third.\n"_s
+                                                   << Guess::Table;
         QTest::newRow("headed paragraphs are no rows") << u"Shopping:\n   bananas\n   oat milk\nErrands:\n   the parcel\n"_s << Guess::Plain;
         // Only the beginning of a long file is at hand: its last line is cut short.
         QTest::newRow("cut short") << u"a,b,c\nd,e,f\ng,h,i\nj,k,l\nm,n,o\np,q,r\ns,t"_s << Guess::Table;

@@ -23,9 +23,9 @@
 #include "scripthost.h"
 #include "scripts.h"
 #include "searchquery.h"
-#include "textformat.h"
 #include "store.h"
 #include "task.h"
+#include "textformat.h"
 #include "todos.h"
 #include "weblink.h"
 
@@ -41,10 +41,10 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QImage>
-#include <QLineF>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineF>
 #include <QLocale>
 #include <QMimeDatabase>
 #include <QRegularExpression>
@@ -288,7 +288,8 @@ Library::Library(QObject *parent)
         }
         touch();
         if (m_ruleRuns.contains(ticket)) {
-            Q_EMIT message(i18ncp("@info", "The rule “%2” was applied to %1 document.", "The rule “%2” was applied to %1 documents.", documents, m_ruleRuns.take(ticket)));
+            Q_EMIT message(
+                i18ncp("@info", "The rule “%2” was applied to %1 document.", "The rule “%2” was applied to %1 documents.", documents, m_ruleRuns.take(ticket)));
         }
     });
 
@@ -305,23 +306,25 @@ Library::Library(QObject *parent)
         addSource(url);
     });
     const auto vanished = [this](const QStringList &names) {
-        Q_EMIT message(names.size() == 1
-                           ? i18nc("@info", "“%1” is gone from where it was. It is in the trash now, and leaves it by itself if the file comes back.", names.constFirst())
-                           : i18ncp("@info",
-                                    "%1 file is gone from where it was. It is in the trash now, and leaves it by itself if the file comes back.",
-                                    "%1 files are gone from where they were. They are in the trash now, and leave it by themselves if the files come back.",
-                                    names.size()));
+        Q_EMIT message(
+            names.size() == 1
+                ? i18nc("@info", "“%1” is gone from where it was. It is in the trash now, and leaves it by itself if the file comes back.", names.constFirst())
+                : i18ncp("@info",
+                         "%1 file is gone from where it was. It is in the trash now, and leaves it by itself if the file comes back.",
+                         "%1 files are gone from where they were. They are in the trash now, and leave it by themselves if the files come back.",
+                         names.size()));
     };
     connect(m_indexer, &Indexer::filesVanished, this, vanished);
     connect(m_remote, &RemoteScanner::filesVanished, this, vanished);
     connect(m_indexer, &Indexer::queueChanged, this, &Library::activityChanged);
     connect(m_indexer, &Indexer::unreadable, this, [this](const QStringList &names) {
-        Q_EMIT message(names.size() == 1
-                           ? i18nc("@info", "“%1” could not be read: the program that reads files gave up on it. It is found by its name only.", names.constFirst())
-                           : i18ncp("@info",
-                                    "%1 file could not be read: the program that reads files gave up on it. It is found by its name only.",
-                                    "%1 files could not be read: the program that reads files gave up on them. They are found by their names only.",
-                                    names.size()));
+        Q_EMIT message(
+            names.size() == 1
+                ? i18nc("@info", "“%1” could not be read: the program that reads files gave up on it. It is found by its name only.", names.constFirst())
+                : i18ncp("@info",
+                         "%1 file could not be read: the program that reads files gave up on it. It is found by its name only.",
+                         "%1 files could not be read: the program that reads files gave up on them. They are found by their names only.",
+                         names.size()));
     });
     connect(m_indexer, &Indexer::tidied, this, [this](qint64 bytes) {
         // Worth a word only when it is an amount someone would notice on their disk.
@@ -428,7 +431,10 @@ QString Library::databaseProblem(const QString &dir, bool create)
         return i18nc("@info", "The database in “%1” was written by a newer version of Indeks and cannot be opened with this one.", dir);
     }
     if (!state.inUseBy.isEmpty()) {
-        return i18nc("@info", "The database in “%1” is open in Indeks on the computer “%2”. A database can only be used from one place at a time.", dir, state.inUseBy);
+        return i18nc("@info",
+                     "The database in “%1” is open in Indeks on the computer “%2”. A database can only be used from one place at a time.",
+                     dir,
+                     state.inUseBy);
     }
     return {};
 }
@@ -913,20 +919,20 @@ void Library::dropAbandoned()
         return;
     }
     if (!removed.isEmpty()) {
-        Q_EMIT message(removed.size() == 1
-                           ? i18nc("@info", "“%1” was only kept for what was attached to it and is no longer in Indeks.", removed.constFirst())
-                           : i18ncp("@info",
-                                    "%1 document was only kept for what was attached to it and is no longer in Indeks.",
-                                    "%1 documents were only kept for what was attached to them and are no longer in Indeks.",
-                                    removed.size()));
+        Q_EMIT message(removed.size() == 1 ? i18nc("@info", "“%1” was only kept for what was attached to it and is no longer in Indeks.", removed.constFirst())
+                                           : i18ncp("@info",
+                                                    "%1 document was only kept for what was attached to it and is no longer in Indeks.",
+                                                    "%1 documents were only kept for what was attached to them and are no longer in Indeks.",
+                                                    removed.size()));
     }
     if (!trashed.isEmpty()) {
-        Q_EMIT message(trashed.size() == 1
-                           ? i18nc("@info", "“%1” was only kept for what was attached to it. Its file is gone, so it is in the trash now.", trashed.constFirst())
-                           : i18ncp("@info",
-                                    "%1 document was only kept for what was attached to it. Its file is gone, so it is in the trash now.",
-                                    "%1 documents were only kept for what was attached to them. Their files are gone, so they are in the trash now.",
-                                    trashed.size()));
+        Q_EMIT message(
+            trashed.size() == 1
+                ? i18nc("@info", "“%1” was only kept for what was attached to it. Its file is gone, so it is in the trash now.", trashed.constFirst())
+                : i18ncp("@info",
+                         "%1 document was only kept for what was attached to it. Its file is gone, so it is in the trash now.",
+                         "%1 documents were only kept for what was attached to them. Their files are gone, so they are in the trash now.",
+                         trashed.size()));
     }
     touch();
     tidyIfDue();
@@ -1216,9 +1222,9 @@ QVariantMap Library::documentInfo(qint64 id) const
     }
 
     QVariantList groupList;
-    QSqlQuery groupQuery =
-        Database::exec(u"SELECT f.id, f.name FROM document_folders df JOIN folders f ON f.id = df.folder_id WHERE df.doc_id = ? ORDER BY f.name COLLATE NOCASE"_s,
-                       {id});
+    QSqlQuery groupQuery = Database::exec(
+        u"SELECT f.id, f.name FROM document_folders df JOIN folders f ON f.id = df.folder_id WHERE df.doc_id = ? ORDER BY f.name COLLATE NOCASE"_s,
+        {id});
     while (groupQuery.next()) {
         groupList.append(QVariantMap{{u"id"_s, groupQuery.value(0)}, {u"name"_s, groupQuery.value(1)}});
     }
@@ -1227,22 +1233,25 @@ QVariantMap Library::documentInfo(qint64 id) const
     QSqlQuery metaQuery = Database::exec(u"SELECT key, value FROM metadata WHERE doc_id = ? ORDER BY key"_s, {id});
     while (metaQuery.next()) {
         const QString key = metaQuery.value(0).toString();
-        const QVariant value = key == "unreadable"_L1 ? QVariant(i18nc("@info about the content of a document", "Could not be read; found by its name only")) : metaQuery.value(1);
+        const QVariant value =
+            key == "unreadable"_L1 ? QVariant(i18nc("@info about the content of a document", "Could not be read; found by its name only")) : metaQuery.value(1);
         metadata.append(QVariantMap{{u"label"_s, metadataLabel(key)}, {u"value"_s, value}});
     }
 
     const bool annotated = Database::value(u"SELECT EXISTS (SELECT 1 FROM annotations WHERE doc_id = ?)"_s, {id}).toBool();
     const QString location = doc.isPart() ? i18nc("@info where a message is: in the mailbox of this name", "In the mailbox “%1”", parent.name)
-        : local ? QFileInfo(doc.url.toLocalFile()).path()
-                : doc.url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toDisplayString();
+        : local                           ? QFileInfo(doc.url.toLocalFile()).path()
+                                          : doc.url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toDisplayString();
 
     return {
         {u"valid"_s, true},
         {u"id"_s, doc.id},
         {u"name"_s, doc.name},
         {u"url"_s, doc.url},
-        {u"displayUrl"_s, doc.isPart() ? (parent.url.isLocalFile() ? parent.url.toLocalFile() : parent.url.toDisplayString())
-                                       : local ? doc.url.toLocalFile() : doc.url.toDisplayString()},
+        {u"displayUrl"_s,
+         doc.isPart() ? (parent.url.isLocalFile() ? parent.url.toLocalFile() : parent.url.toDisplayString())
+             : local  ? doc.url.toLocalFile()
+                      : doc.url.toDisplayString()},
         {u"parentId"_s, doc.parentId},
         {u"parentName"_s, parent.name},
         // A document that holds others, and how many.
@@ -1251,14 +1260,19 @@ QVariantMap Library::documentInfo(qint64 id) const
         {u"location"_s, doc.owned ? i18nc("@info where a document is stored", "Local Storage") : location},
         {u"local"_s, local},
         {u"mime"_s, doc.mimeType},
-        {u"mimeComment"_s, doc.kind == Kind::Canvas    ? i18nc("@info type of document", "Obsidian canvas")
-                               : doc.kind == Kind::Website ? i18nc("@info type of document", "Website")
-                               : mime.isValid()            ? mime.comment()
-                                                           : doc.mimeType},
+        {u"mimeComment"_s,
+         doc.kind == Kind::Canvas        ? i18nc("@info type of document", "Obsidian canvas")
+             : doc.kind == Kind::Website ? i18nc("@info type of document", "Website")
+             : mime.isValid()            ? mime.comment()
+                                         : doc.mimeType},
         // For a website: where it is on the web. Empty if the file holds no such address.
         {u"webAddress"_s, doc.kind == Kind::Website ? webAddress(doc.id) : QString()},
         {u"kind"_s, int(doc.kind)},
-        {u"icon"_s, container ? u"folder-mail"_s : doc.kind == Kind::Website ? u"globe"_s : mime.isValid() ? mime.iconName() : kindIconName(doc.kind)},
+        {u"icon"_s,
+         container                       ? u"folder-mail"_s
+             : doc.kind == Kind::Website ? u"globe"_s
+             : mime.isValid()            ? mime.iconName()
+                                         : kindIconName(doc.kind)},
         {u"size"_s, doc.size},
         {u"sizeText"_s, KFormat().formatByteSize(double(doc.size))},
         {u"modifiedText"_s, formatDate(doc.modified)},
@@ -1726,12 +1740,17 @@ void Library::restoreFromTrash(const QVariantList &ids)
         }
     }
     if (!gone.isEmpty()) {
-        Q_EMIT message(gone.size() == 1
-                           ? i18nc("@info", "The file of “%1” is gone, so there is nothing to restore. Put the file back where it was and the document leaves the trash by itself.", gone.constFirst())
-                           : i18ncp("@info",
-                                    "The file of %1 document is gone, so there is nothing to restore. Put the file back where it was and the document leaves the trash by itself.",
-                                    "The files of %1 documents are gone, so there is nothing to restore. Put the files back where they were and the documents leave the trash by themselves.",
-                                    gone.size()));
+        Q_EMIT message(
+            gone.size() == 1
+                ? i18nc("@info",
+                        "The file of “%1” is gone, so there is nothing to restore. Put the file back where it was and the document leaves the trash by itself.",
+                        gone.constFirst())
+                : i18ncp("@info",
+                         "The file of %1 document is gone, so there is nothing to restore. Put the file back where it was and the document leaves the trash by "
+                         "itself.",
+                         "The files of %1 documents are gone, so there is nothing to restore. Put the files back where they were and the documents leave the "
+                         "trash by themselves.",
+                         gone.size()));
     }
     touch();
 }
@@ -2061,10 +2080,11 @@ QVariantList Library::linkedDocuments(qint64 id) const
 {
     QList<qint64> others;
     // What was emptied from the trash is only remembered, not there.
-    QSqlQuery query = Database::exec(u"SELECT d.id FROM documents d WHERE d.trashed <> 2 AND d.id IN "
-                                     "(SELECT b_id FROM document_links WHERE a_id = ? UNION SELECT a_id FROM document_links WHERE b_id = ?) "
-                                     "ORDER BY d.name COLLATE NOCASE, d.id"_s,
-                                     {id, id});
+    QSqlQuery query = Database::exec(
+        u"SELECT d.id FROM documents d WHERE d.trashed <> 2 AND d.id IN "
+        "(SELECT b_id FROM document_links WHERE a_id = ? UNION SELECT a_id FROM document_links WHERE b_id = ?) "
+        "ORDER BY d.name COLLATE NOCASE, d.id"_s,
+        {id, id});
     while (query.next()) {
         others.append(query.value(0).toLongLong());
     }
@@ -2188,7 +2208,8 @@ qint64 Library::saveSearch(qint64 id, const QString &name, const QString &query,
 
 QVariantList Library::savedSearchFilters(qint64 id) const
 {
-    const QJsonObject stored = QJsonDocument::fromJson(Database::value(u"SELECT value FROM meta WHERE key = ?"_s, {searchFiltersKey(id)}).toString().toUtf8()).object();
+    const QJsonObject stored =
+        QJsonDocument::fromJson(Database::value(u"SELECT value FROM meta WHERE key = ?"_s, {searchFiltersKey(id)}).toString().toUtf8()).object();
     const QString query = Database::value(u"SELECT query FROM searches WHERE id = ?"_s, {id}).toString();
     if (stored.isEmpty() || stored.value(u"query"_s).toString() != query) {
         return {};
@@ -2239,7 +2260,9 @@ qint64 Library::saveRule(const QVariantMap &rule)
     if (id > 0) {
         Database::exec(u"UPDATE rules SET name = ?, query = ?, enabled = ?, on_import = ?, filters = ?, actions = ? WHERE id = ?"_s, values + QVariantList{id});
     } else {
-        id = Database::exec(u"INSERT INTO rules (name, query, enabled, on_import, filters, actions) VALUES (?, ?, ?, ?, ?, ?)"_s, values).lastInsertId().toLongLong();
+        id = Database::exec(u"INSERT INTO rules (name, query, enabled, on_import, filters, actions) VALUES (?, ?, ?, ?, ?, ?)"_s, values)
+                 .lastInsertId()
+                 .toLongLong();
     }
     touch();
     Q_EMIT scriptsChanged(); // which rules run a script is part of what is shown about it
@@ -2430,8 +2453,9 @@ QString Library::saveScript(const QString &file, const QString &name, const QStr
                     }
                 }
                 if (renamed) {
-                    Database::exec(u"UPDATE rules SET actions = ? WHERE id = ?"_s,
-                                   {QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(actions)).toJson(QJsonDocument::Compact)), rule.value(u"id"_s)});
+                    Database::exec(
+                        u"UPDATE rules SET actions = ? WHERE id = ?"_s,
+                        {QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(actions)).toJson(QJsonDocument::Compact)), rule.value(u"id"_s)});
                 }
             }
         }
@@ -2533,10 +2557,11 @@ qint64 Library::addNote(qint64 documentId, const QString &text, int page, double
     const qint64 now = QDateTime::currentSecsSinceEpoch();
     // Stuck to a place only with both a page and a place on it.
     const bool placed = page >= 0 && x >= 0 && y >= 0;
-    const qint64 id = Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified, x, y) VALUES (?, ?, 'note', ?, ?, ?, ?, ?)"_s,
-                                     {documentId, placed ? page : -1, text.trimmed(), now, now, placed ? qBound(0.0, x, 1.0) : -1.0, placed ? qBound(0.0, y, 1.0) : -1.0})
-                          .lastInsertId()
-                          .toLongLong();
+    const qint64 id =
+        Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified, x, y) VALUES (?, ?, 'note', ?, ?, ?, ?, ?)"_s,
+                       {documentId, placed ? page : -1, text.trimmed(), now, now, placed ? qBound(0.0, x, 1.0) : -1.0, placed ? qBound(0.0, y, 1.0) : -1.0})
+            .lastInsertId()
+            .toLongLong();
     // Whoever writes a note on a document has dealt with it: it leaves the inbox.
     Database::exec(u"UPDATE documents SET inbox = 0 WHERE inbox = 1 AND id = ?"_s, {documentId});
     Store::refreshNotes(documentId);
@@ -2682,7 +2707,8 @@ void Library::setInk(qint64 documentId, int page, const QString &json)
         // A drawing refers to exact positions in the file, so pin down the file it was made on:
         // from the first stroke on the document lives on as a copy in Indeks' data folder.
         ensureLocalCopy(documentId);
-        Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified) VALUES (?, ?, 'ink', ?, ?, ?)"_s, {documentId, page, json, now, now});
+        Database::exec(u"INSERT INTO annotations (doc_id, page, kind, data, created, modified) VALUES (?, ?, 'ink', ?, ?, ?)"_s,
+                       {documentId, page, json, now, now});
     }
     touchDocument(documentId);
 }

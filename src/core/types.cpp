@@ -67,8 +67,7 @@ Kind kindForFile(const QString &fileName, const QString &mimeType)
     }
     // Files that hold the address of a website: internet shortcuts, and what macOS writes,
     // which is XML as far as the MIME database is concerned.
-    if (mimeType == "application/x-mswinurl"_L1 || fileName.endsWith(".url"_L1, Qt::CaseInsensitive)
-        || fileName.endsWith(".webloc"_L1, Qt::CaseInsensitive)) {
+    if (mimeType == "application/x-mswinurl"_L1 || fileName.endsWith(".url"_L1, Qt::CaseInsensitive) || fileName.endsWith(".webloc"_L1, Qt::CaseInsensitive)) {
         return Kind::Website;
     }
     return kindForMimeType(mimeType);
