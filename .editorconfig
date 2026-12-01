@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 n4n0
+# SPDX-License-Identifier: CC0-1.0
+#
+# How files of Indeks are written, for editors that read this (https://editorconfig.org).
+# C++ is formatted by clang-format on top of it, with the style of KDE: see
+# doc/developer/development.md.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{cpp,h,qml}]
+max_line_length = 160
+
+[*.md]
+max_line_length = 100
+
+[*.{yml,yaml,xml}]
+indent_size = 2

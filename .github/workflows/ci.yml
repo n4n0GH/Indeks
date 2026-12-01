@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 n4n0
+# SPDX-License-Identifier: CC0-1.0
+#
+# Builds Indeks and runs its tests with every push to master and for every
+# pull request, so that a change that breaks something is seen before a
+# release is made of it. The AppImage and the Flatpak have workflows of their
+# own, which run when a release is published.
+#
+# Can also be started by hand from the Actions page.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    container:
+      # What Indeks is developed on, and what the AppImage is built on: a Qt
+      # and KDE Frameworks that are new enough, with Kirigami Addons and Qt
+      # PDF as packages.
+      image: opensuse/tumbleweed
+    steps:
+      - name: Install what Indeks is built and tested with
+        run: |
+          zypper --non-interactive refresh
+          # The image and the repository are not always of the same day; see
+          # the AppImage workflow.
+          zypper --non-interactive dup --allow-downgrade --no-recommends
+          zypper --non-interactive install --no-recommends \
+            git tar gzip \
+            cmake ninja gcc-c++ \
+            kf6-extra-cmake-modules \
+            qt6-base-devel qt6-declarative-devel qt6-quickcontrols2-devel \
+            qt6-sql-devel qt6-network-devel qt6-dbus-devel qt6-widgets-devel qt6-test-devel \
+            qt6-pdf-devel qt6-pdfquick-devel \
+            kf6-kirigami-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
+            kf6-kconfig-devel kf6-kio-devel kf6-kcrash-devel \
+            kf6-kdbusaddons-devel kf6-kiconthemes-devel \
+            kf6-kfilemetadata-devel kf6-kwindowsystem-devel \
+            kf6-kservice-devel kf6-kguiaddons-devel kf6-kmime-devel \
+            kirigami-addons6-devel \
+            kf6-kirigami-imports kirigami-addons6 kf6-qqc2-desktop-style \
+            kf6-syntax-highlighting-imports qt6-pdf-imports \
+            qt6-declarative-imports qt6-sql-sqlite libQt6Svg6 \
+            qt6-imageformats kio-extras kf6-kfilemetadata
+          # For the tests: the metadata file is checked with appstreamcli, and
+          # text is recognised on pictures the tests draw with these fonts.
+          # LibreOffice, Python and bubblewrap are left out; the tests that
+          # need them are skipped.
+          zypper --non-interactive install --no-recommends \
+            AppStream dejavu-fonts \
+            tesseract-ocr tesseract-ocr-traineddata-eng tesseract-ocr-traineddata-osd
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        # A debug build: assertions count.
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure

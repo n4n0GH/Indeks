@@ -24,6 +24,7 @@ include(ECMInstallIcons)
 include(ECMQtDeclareLoggingCategory)
 include(ECMFindQmlModule)
 include(FeatureSummary)
+include(KDEClangFormat)
 
 ecm_setup_version(${PROJECT_VERSION}
     VARIABLE_PREFIX INDEKS
@@ -88,5 +89,11 @@ install(FILES io.github.n4n0gh.indeks.svg DESTINATION ${KDE_INSTALL_ICONDIR}/hic
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/po")
     ki18n_install(po)
 endif()
+
+# "ninja clang-format" formats the C++ sources in the style of KDE. Including KDEClangFormat
+# puts that style into the source folder as .clang-format, where editors find it; the file
+# is ECM's and is not checked in.
+file(GLOB_RECURSE INDEKS_CLANG_FORMAT_SOURCES src/*.cpp src/*.h autotests/*.cpp autotests/*.h doc/tools/*.cpp doc/tools/*.h)
+kde_clang_format(${INDEKS_CLANG_FORMAT_SOURCES})
 
 feature_summary(WHAT ALL INCLUDE_QUIET_PACKAGES FATAL_ON_MISSING_REQUIRED_PACKAGES)

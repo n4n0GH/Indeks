@@ -33,6 +33,11 @@ cmake --install build
 
 Building also makes the manual, `build/doc/Indeks-Manual.pdf`.
 
+Every push to `master` and every pull request is built and tested on GitHub
+(`.github/workflows/ci.yml`): a debug build on openSUSE Tumbleweed, with Tesseract, so that
+the tests of text recognition run. The AppImage and the Flatpak are built by workflows of
+their own when a release is published; see [releasing.md](releasing.md).
+
 Installing is needed for the entry in the application menu, the icon in the icon theme and
 *Send to Indeks* in Dolphin. To try Indeks without installing, run `build/bin/indeks`.
 
@@ -146,6 +151,11 @@ env HOME=$T/home XDG_DATA_HOME=$T/home/.local/share XDG_CONFIG_HOME=$T/home/.con
 - **KDE style.** The code is built with KDE's compiler settings: string literals are
   `u"…"_s` or `"…"_L1`, signals are emitted with `Q_EMIT`, no implicit conversions from
   `char *`.
+- **Formatting** is that of KDE, and a tool's business: `cmake --build build --target
+  clang-format` formats the C++ sources. Configuring puts the style into the source folder
+  as `.clang-format` (it is ECM's, `KDEClangFormat`, and is not checked in), where editors
+  and `git clang-format` find it. `.editorconfig` says the rest for every kind of file:
+  spaces, four of them, lines that end in a line feed. QML is not formatted by a tool.
 - **Every function is an action.** Add it in `App::setupActions()` with `addAction()`,
   `addRequest()` (handled in `Main.qml`) or `addToggle()`. That puts it into the command bar
   and lets it be given a shortcut. Give it a property in `Actions.qml` if QML shows it.
