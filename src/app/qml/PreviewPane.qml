@@ -65,6 +65,12 @@ QQC2.Pane {
             viewer.item.zoomReset();
         }
     }
+    /** Turns the page that is in view, or the picture, by so many degrees clockwise. */
+    function turnPage(by: int): void {
+        if (viewer.item?.turnable) {
+            viewer.item.turnPage(by);
+        }
+    }
     /** Brings the place a sticky note is at into view, where the viewer has pages to turn to. */
     function showNote(note: var): void {
         if (viewer.item?.showNote) {
@@ -299,6 +305,11 @@ QQC2.Pane {
         target: App
         property: "previewZoomable"
         value: viewer.item?.zoomable ?? false
+    }
+    Binding {
+        target: App
+        property: "previewTurnable"
+        value: viewer.item?.turnable ?? false
     }
     Binding {
         target: App

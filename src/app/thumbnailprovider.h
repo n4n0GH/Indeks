@@ -18,6 +18,10 @@
  * folder, so that a folder of scans is not rendered anew with every start. What a thumbnail
  * is made of is all in the address the model gives (DocumentModel::ThumbnailRole): the
  * index is not asked from here.
+ *
+ * A page that is shown turned, because it was scanned the wrong way round or because the
+ * user turned it, has its thumbnail turned the same way. The cache keeps the picture as
+ * the file has it; it is turned as it is handed out, so a turn makes nothing anew.
  */
 class ThumbnailProvider : public QQuickAsyncImageProvider
 {
@@ -27,8 +31,11 @@ public:
 
     QQuickImageResponse *requestImageResponse(const QString &id, const QSize &requestedSize) override;
 
-    /** The address of the thumbnail of a file; empty for a kind of document that has none. */
-    static QString address(qint64 documentId, int kind, const QString &path, qint64 modified, qint64 size);
+    /**
+     * The address of the thumbnail of a file; empty for a kind of document that has none.
+     * @p turn is by how many degrees its first page is shown turned, clockwise.
+     */
+    static QString address(qint64 documentId, int kind, const QString &path, qint64 modified, qint64 size, int turn = 0);
     /** Removes thumbnails that were not looked at for a long time. Call once, at start. */
     static void prune();
 

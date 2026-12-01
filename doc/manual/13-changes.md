@@ -8,6 +8,16 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
+## Since version 0.8.0
+
+- **Turn Page Clockwise** (`Ctrl+R`) and **Turn Page Counterclockwise** (`Ctrl+Shift+R`)
+  turn a page of a PDF, or a picture, by hand: for a scan that Indeks did not set upright,
+  or set upright wrongly. Both are also in the menu of a right-click on a page. Indeks
+  remembers the turn; the file stays as it is. *Recognize Text (OCR)* afterwards reads the
+  page the way you turned it. See *Documents → Scanned pages*.
+- **Thumbnails are turned too:** The thumbnail of a document is turned as its first page
+  is shown, whether Indeks set it upright or you did.
+
 ## Version 0.8.0
 
 - **Scans the wrong way round:** A page that was scanned on its head or on its side is

@@ -113,7 +113,21 @@ as it is, and other programs show the page as it was scanned.
   says if it is missing.
 - A scan that was recognised before Indeks looked for this stays as it was. *Recognize Text
   (OCR)* in its context menu has it looked at again.
-- The thumbnails of the document list show the page as it is in the file.
+- The thumbnail of the document in the list is turned as its first page is.
+
+**Turning a page yourself.** Where Indeks did not turn a page, or turned it wrongly, turn
+it by hand. This works on every page of a PDF, scanned or not, and on pictures.
+
+- *Turn Page Clockwise* (`Ctrl+R`) and *Turn Page Counterclockwise* (`Ctrl+Shift+R`) turn
+  the page that is in the middle of the preview by a quarter. They are in the *Preview* menu
+  and in the command bar.
+- A right-click on a page offers the same two for the page you clicked.
+- Indeks remembers the turn for that page. What you choose stands above what Indeks found
+  out, and reading the text again does not undo it. The file stays as it is.
+- Text that was recognised before you turned the page can still be selected and found. To
+  have a scan read the way you turned it, choose *Recognize Text (OCR)* from the context
+  menu of the document afterwards. That is worth it where a page stood on its head and
+  Indeks did not notice, since such a page reads as nonsense.
 
 > **Note:** What is recognised is as good as the scan. A word that was read wrongly is
 > selected, copied and found as it was read. *Show Recognized Text* shows what that is.
@@ -130,8 +144,9 @@ draw on them and stick notes to them.
 Text in a picture, a photo of a receipt or a screenshot for instance, is recognised like
 that of a scanned page, and can be selected, copied, found and shown the same way; see *PDF
 → Scanned pages* above. A picture of text that stands on its head or on its side is shown
-upright, as a scanned page is. The bar still says the size of the picture as it is in the
-file.
+upright, as a scanned page is, and any picture can be turned by hand with *Turn Page
+Clockwise* and *Turn Page Counterclockwise*; a picture counts as one page. The bar still
+says the size of the picture as it is in the file.
 
 ## Office documents
 

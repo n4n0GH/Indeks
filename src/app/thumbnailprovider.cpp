@@ -16,6 +16,7 @@
 #include <QPdfDocument>
 #include <QRunnable>
 #include <QTextOption>
+#include <QTransform>
 
 #include <atomic>
 
@@ -131,6 +132,11 @@ public:
     {
         if (!m_cancelled) {
             m_image = make();
+            // The cache has it as the file does; how it is shown is the address's to say.
+            const int turn = m_id.section(u'/', 4, 4).toInt();
+            if (!m_image.isNull() && (turn == 90 || turn == 180 || turn == 270)) {
+                m_image = m_image.transformed(QTransform().rotate(turn));
+            }
         }
         Q_EMIT finished();
     }
@@ -138,13 +144,14 @@ public:
 private:
     QImage make() const
     {
-        // kind / modified / size / the path of the file, the latter as it is: it is the rest.
+        // kind / modified / size / turn / the path of the file, the latter as it is: it is the
+        // rest.
         const QStringList parts = m_id.split(u'/');
-        if (parts.size() < 5) {
+        if (parts.size() < 6) {
             return {};
         }
         const int kind = parts.at(1).toInt();
-        const QString path = QString::fromUtf8(QByteArray::fromPercentEncoding(m_id.section(u'/', 4).toUtf8()));
+        const QString path = QString::fromUtf8(QByteArray::fromPercentEncoding(m_id.section(u'/', 5).toUtf8()));
         if (!QFileInfo(path).isFile()) {
             return {};
         }
@@ -202,12 +209,15 @@ QQuickImageResponse *ThumbnailProvider::requestImageResponse(const QString &id, 
     return response;
 }
 
-QString ThumbnailProvider::address(qint64 documentId, int kind, const QString &path, qint64 modified, qint64 size)
+QString ThumbnailProvider::address(qint64 documentId, int kind, const QString &path, qint64 modified, qint64 size, int turn)
 {
     if (path.isEmpty() || (kind != int(Kind::Image) && kind != int(Kind::Pdf) && kind != int(Kind::PlainText))) {
         return {};
     }
-    return u"image://thumbnail/%1/%2/%3/%4/"_s.arg(documentId).arg(kind).arg(modified).arg(size) + QString::fromLatin1(path.toUtf8().toPercentEncoding());
+    // A text is drawn upright whatever is said of its pages.
+    const int shown = kind == int(Kind::PlainText) ? 0 : turn;
+    return u"image://thumbnail/%1/%2/%3/%4/%5/"_s.arg(documentId).arg(kind).arg(modified).arg(size).arg(shown)
+        + QString::fromLatin1(path.toUtf8().toPercentEncoding());
 }
 
 void ThumbnailProvider::prune()

@@ -44,7 +44,8 @@ its context menu, or wait for Indeks to notice.
   recognises their text. For that, Tesseract needs its data for telling how a page stands,
   a package named like `tesseract-ocr-traineddata-osd`; *Settings → Text Recognition* says
   if it is missing. Once it is installed, restart Indeks and choose *Recognize Text (OCR)*
-  from the context menu of the scan. A page with very little text is left as it is.
+  from the context menu of the scan. A page with very little text is left as it is. Any
+  page can be turned by hand: right-click it, or press `Ctrl+R`.
 - To run recognition on a document again, choose *Recognize Text (OCR)* from its context
   menu.
 - **Text on a scan cannot be selected:** The *Information* tab says under *OCR* whether the

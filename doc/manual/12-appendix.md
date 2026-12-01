@@ -108,6 +108,7 @@ All shortcuts can be changed under *Configure Keyboard Shortcuts…*.
 | `Ctrl+0` | Reset the zoom |
 | `Ctrl` + mouse wheel | Zoom |
 | `Ctrl+U` | Show unformatted, view raw, or show the recognised text of a scan |
+| `Ctrl+R`, `Ctrl+Shift+R` | Turn the page in view clockwise and counterclockwise |
 | `Ctrl+D` | Find in the document |
 | `F3`, `Shift+F3` | To the next and the previous place found in the document |
 | `Ctrl+Enter` | Put away a sticky note or add a note that is being written |
@@ -205,6 +206,9 @@ Every command is in the command bar. This list says what each one does.
   place the text was found at.
 - **Choose List Columns and Row Height…:** Opens the column menu.
 - **Zoom In**, **Zoom Out**, **Reset Zoom:** Change the size of the preview.
+- **Turn Page Clockwise**, **Turn Page Counterclockwise:** Turn the page of a PDF that is
+  in the middle of the preview, or the picture, by a quarter. Indeks shows it that way from
+  then on; the file stays as it is. See *Documents → Scanned pages*.
 - **Show Unformatted:** Shows the document as it is in the file, where the preview lays
   it out for reading: Markdown, HTML, tables, JSON, and plain text files that turned out to
   be one of these. Called *View Raw* for tables and data, and *Show Recognized Text* for a

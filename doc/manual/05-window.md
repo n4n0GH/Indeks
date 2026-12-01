@@ -186,7 +186,9 @@ to rows and columns. Indeks remembers which it was.
 - **What a thumbnail shows:** A picture is shown as itself, a PDF as its first page, a text
   file, Markdown and tables among them, as the beginning of its text on a sheet. Every other
   document, an e-mail or an Office document for one, is shown as the icon of its type, and
-  so is every document until its thumbnail is made.
+  so is every document until its thumbnail is made. A picture or a first page that the
+  preview shows turned, because it was scanned the wrong way round or because you turned
+  it, is turned in its thumbnail too.
 - **Size:** The slider in the bar, `Ctrl` with the mouse wheel over the grid, or the commands
   *Larger Thumbnails* and *Smaller Thumbnails*. The tiles share the width of the grid.
 - **Sorting:** The *Sort By* menu of the bar.
@@ -237,6 +239,10 @@ The icon of the button shows which one holds. Indeks remembers the choice.
 - *Show Unformatted* or *View Raw* (`Ctrl+U`), where a document is laid out for reading,
   and *Show Recognized Text* for a scan.
 - The zoom.
+
+Pages and pictures can be turned with a right-click on them, or with *Turn Page Clockwise*
+(`Ctrl+R`) and *Turn Page Counterclockwise* (`Ctrl+Shift+R`); see *Documents → Scanned
+pages*.
 
 Buttons that do not fit move into a menu at the end of the bar.
 

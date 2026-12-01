@@ -327,6 +327,9 @@ QQC2.ToolBar {
                     QQC2.MenuItem { action: root.actions.zoomIn }
                     QQC2.MenuItem { action: root.actions.zoomOut }
                     QQC2.MenuItem { action: root.actions.zoomReset }
+                    QQC2.MenuSeparator {}
+                    QQC2.MenuItem { action: root.actions.turnRight }
+                    QQC2.MenuItem { action: root.actions.turnLeft }
                 }
                 QQC2.Menu {
                     title: i18nc("@title:menu", "Sidebar")

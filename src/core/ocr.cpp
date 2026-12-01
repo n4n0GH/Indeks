@@ -127,6 +127,12 @@ QPointF uprightPlace(const QPointF &onPage, int turn)
     }
 }
 
+QRectF uprightRect(const QRectF &onPage, int turn)
+{
+    // Turning on by what is missing to a full turn brings it back.
+    return placeOnPage(onPage, (360 - turn) % 360);
+}
+
 QRectF placeOnPage(const QRectF &upright, int turn)
 {
     switch (turn) {
@@ -199,6 +205,7 @@ struct Running {
     QImage image; ///< kept until it is known whether it is to be turned
     QSize size; ///< of the image tesseract was given: what its places are counted in
     int turn = 0; ///< how it seems to have to be turned
+    int givenTurn = 0; ///< how the caller said it is to be turned: it was, before tesseract got it
     Page turnedWords;
     double turnedCertainty = 0;
     std::unique_ptr<QProcess> process;
@@ -322,8 +329,12 @@ int defaultParallelism()
     return qMax(1, QThread::idealThreadCount() * 3 / 4);
 }
 
-QList<Recognized>
-recognizeAll(int count, const std::function<QImage(int)> &image, const QString &languages, int parallel, const std::function<void(int)> &progress)
+QList<Recognized> recognizeAll(int count,
+                               const std::function<QImage(int)> &image,
+                               const QString &languages,
+                               int parallel,
+                               const std::function<void(int)> &progress,
+                               const std::function<int(int)> &knownTurn)
 {
     QList<Recognized> results(count);
     const QString usable = usableLanguages(languages);
@@ -385,6 +396,9 @@ recognizeAll(int count, const std::function<QImage(int)> &image, const QString &
             if (job.turn != 0 && job.turnedCertainty > certainty * TurnedMustBeBetter) {
                 result.words = job.turnedWords;
                 result.turn = job.turn;
+            }
+            if (job.givenTurn != 0) {
+                result.turn = job.givenTurn;
             }
             result.text = textOf(result.words);
         }
@@ -454,7 +468,13 @@ recognizeAll(int count, const std::function<QImage(int)> &image, const QString &
             Running job;
             job.index = index;
             job.file = work.filePath(QString::number(index) + ".pgm"_L1);
-            const QImage ready = prepared(page);
+            QImage ready = prepared(page);
+            // A page that is known to be turned is read turned, and nobody is asked.
+            const int known = knownTurn ? knownTurn(index) : -1;
+            if (known == 90 || known == 180 || known == 270) {
+                ready = ready.transformed(QTransform().rotate(known));
+                job.givenTurn = known;
+            }
             job.size = ready.size();
             if (!ready.save(job.file, "PGM")) {
                 if (progress) {
@@ -463,7 +483,7 @@ recognizeAll(int count, const std::function<QImage(int)> &image, const QString &
                 continue;
             }
             bool started = false;
-            if (orienting) {
+            if (orienting && known < 0) {
                 // First which way up it stands ("--psm 0"), then what it says.
                 job.image = ready;
                 job.stage = Running::Orienting;
@@ -533,7 +553,7 @@ QImage readImageFile(const QString &path)
     return reader.read();
 }
 
-QString recognizeImageFile(const QString &path, const QString &languages, bool *ok, QList<Page> *layout, QList<int> *turns)
+QString recognizeImageFile(const QString &path, const QString &languages, bool *ok, QList<Page> *layout, QList<int> *turns, int knownTurn)
 {
     if (layout) {
         layout->clear();
@@ -554,7 +574,11 @@ QString recognizeImageFile(const QString &path, const QString &languages, bool *
             return image;
         },
         languages,
-        1);
+        1,
+        {},
+        [knownTurn](int) {
+            return knownTurn;
+        });
     if (ok) {
         *ok = result.constFirst().ok;
     }
@@ -567,7 +591,14 @@ QString recognizeImageFile(const QString &path, const QString &languages, bool *
     return result.constFirst().text;
 }
 
-QString recognizePdfFile(const QString &path, const QString &languages, int maxPages, int parallel, bool *ok, QList<Page> *layout, QList<int> *turns)
+QString recognizePdfFile(const QString &path,
+                         const QString &languages,
+                         int maxPages,
+                         int parallel,
+                         bool *ok,
+                         QList<Page> *layout,
+                         QList<int> *turns,
+                         const QHash<int, int> &knownTurns)
 {
     if (ok) {
         *ok = false;
@@ -595,11 +626,19 @@ QString recognizePdfFile(const QString &path, const QString &languages, int maxP
         }
         return document.render(page, pixels);
     };
-    const QList<Recognized> recognized = recognizeAll(count, render, languages, parallel, [count](int done) {
-        if (count > 1) {
-            Task::reportProgress(double(done) / count);
-        }
-    });
+    const QList<Recognized> recognized = recognizeAll(
+        count,
+        render,
+        languages,
+        parallel,
+        [count](int done) {
+            if (count > 1) {
+                Task::reportProgress(double(done) / count);
+            }
+        },
+        [&knownTurns](int page) {
+            return knownTurns.value(page, -1);
+        });
     QStringList pages;
     bool anyOk = false;
     for (const Recognized &page : recognized) {

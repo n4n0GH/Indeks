@@ -55,6 +55,7 @@ QList<DocumentRow> SearchWorker::fetch(const QString &sql, const QVariantList &b
         row.groups = select.value(18).toString().split(QChar(31), Qt::SkipEmptyParts);
         row.groups.sort(Qt::CaseInsensitive);
         row.sender = select.value(19).toString();
+        row.turn = select.value(21).toInt();
         // Where it is: for a file its folder, for a message its mailbox.
         const QUrl url(select.value(20).toString());
         if (row.parentId != 0) {

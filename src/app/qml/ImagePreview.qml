@@ -63,6 +63,11 @@ ColumnLayout {
     function zoomReset(): void {
         zoom = 0;
     }
+    // The picture can be turned, for one that is in the file the wrong way round.
+    readonly property bool turnable: zoomable
+    function turnPage(by: int): void {
+        App.library.turnPage(documentId, 0, by);
+    }
     // Notes stuck to the picture; see StickyNotes.
     // ------------------------------------------------------------- the text in the picture
     //

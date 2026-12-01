@@ -43,6 +43,7 @@ struct DocumentRow {
     QString sender; ///< of an e-mail
     QString location; ///< the folder the file is in, or the mailbox a message is in
     QString path; ///< of a file on this computer; empty for a part of a document and for a file elsewhere
+    int turn = 0; ///< by how many degrees its first page is shown turned, clockwise: for its thumbnail
 };
 
 /** Which requests are still wanted; the worker drops the ones that were overtaken. */

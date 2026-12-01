@@ -400,10 +400,21 @@ public:
      */
     QList<Ocr::Page> recognizedLayout(qint64 id) const;
     /**
-     * How the pages of a scan have to be turned to stand upright, by 0, 90, 180 or 270
-     * degrees clockwise; a page the list does not reach is not turned. See Ocr::uprightPlace().
+     * How the pages of a document were turned when their text was recognised, by 0, 90, 180
+     * or 270 degrees clockwise: where its words are noted. See Ocr::uprightPlace().
      */
-    Q_INVOKABLE QList<int> pageTurns(qint64 id) const;
+    QList<int> readTurns(qint64 id) const;
+    /**
+     * How the pages of a document are to be shown: as the user turned them (turnPage()), and
+     * otherwise as they were read. A page the list does not reach is not turned.
+     */
+    Q_INVOKABLE QList<int> shownTurns(qint64 id) const;
+    /**
+     * Turns a page of a document, counted from 0, on by @p by degrees clockwise: 90, or -90
+     * for the other way. It is shown that way from now on, and read that way when its text is
+     * recognised the next time. The file is not touched. pageTurnsChanged() follows.
+     */
+    Q_INVOKABLE void turnPage(qint64 id, int page, int by);
     /**
      * Has the words of a scan located whose text was recognised before Indeks kept where
      * they stand, in the background. recognizedLayoutChanged() says when that is done. Does
@@ -452,6 +463,8 @@ Q_SIGNALS:
     void sourcesChanged();
     /** Where the words of a scan stand was found out, or found out anew. */
     void recognizedLayoutChanged(qint64 id);
+    /** A page of the document was turned by the user. */
+    void pageTurnsChanged(qint64 id);
     void viewColumnsChanged();
     void busyChanged();
     void databaseSizeChanged();

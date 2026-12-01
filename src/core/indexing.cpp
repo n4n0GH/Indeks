@@ -327,10 +327,12 @@ bool runOcr(qint64 documentId, const IndexOptions &options, const QString &pathO
     QString text;
     QList<Ocr::Page> layout;
     QList<int> turns;
+    // A page the user turned is read the way the user turned it.
+    const QHash<int, int> chosen = Store::chosenTurns(documentId);
     if (doc.kind == Kind::Pdf) {
-        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns);
+        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns, chosen);
     } else {
-        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns);
+        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns, chosen.value(0, -1));
     }
 
     if (Task::aborted()) {
@@ -355,6 +357,7 @@ QList<qint64> runOcrBatch(const QList<qint64> &documentIds, const IndexOptions &
     struct Item {
         qint64 id = 0;
         QString path;
+        int turn = -1; ///< how the user turned it; -1 if not at all
     };
     QList<Item> items;
     QList<qint64> unreachable;
@@ -367,7 +370,7 @@ QList<qint64> runOcrBatch(const QList<qint64> &documentIds, const IndexOptions &
         if (path.isEmpty()) {
             unreachable.append(id);
         } else {
-            items.append({id, path});
+            items.append({id, path, Store::chosenTurns(id).value(0, -1)});
         }
     }
 
@@ -377,7 +380,11 @@ QList<qint64> runOcrBatch(const QList<qint64> &documentIds, const IndexOptions &
             return Ocr::readImageFile(items.at(index).path);
         },
         options.ocrLanguages,
-        options.ocrJobs);
+        options.ocrJobs,
+        {},
+        [&items](int index) {
+            return items.at(index).turn;
+        });
     if (Task::aborted()) {
         return unreachable; // everything stays pending and is picked up again
     }
@@ -413,10 +420,11 @@ bool recognizeLayout(qint64 documentId, const IndexOptions &options)
     QList<Ocr::Page> layout;
     QList<int> turns;
     QString text;
+    const QHash<int, int> chosen = Store::chosenTurns(documentId);
     if (doc.kind == Kind::Pdf) {
-        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns);
+        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns, chosen);
     } else {
-        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns);
+        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns, chosen.value(0, -1));
     }
     // The text is in the index already, and stays as it is; only where it stands is new. A
     // scan that cannot be read gets a page without words, so that it is not tried on and on.

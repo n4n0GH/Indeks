@@ -1493,11 +1493,33 @@ def process(document):
         word.text = u"Pipes"_s;
         word.box = QRectF(0.1, 0.1, 0.3, 0.1);
         Store::setRecognizedLayout(document, {{word}, {word}, {word}}, {0, 180});
-        QCOMPARE(m_library->pageTurns(document), QList<int>({0, 180}));
+        QCOMPARE(m_library->readTurns(document), QList<int>({0, 180}));
         Store::setRecognizedLayout(document, {{word}, {word}}, {0, 45}); // only quarter turns are turns
-        QVERIFY(m_library->pageTurns(document).isEmpty());
+        QVERIFY(m_library->readTurns(document).isEmpty());
         Store::setRecognizedLayout(document, {{word}});
-        QVERIFY(m_library->pageTurns(document).isEmpty());
+        QVERIFY(m_library->readTurns(document).isEmpty());
+
+        // The user's word on a page stands above what was found out when it was read, and
+        // is kept for each page by itself. A turn goes on from how the page is shown.
+        Store::setRecognizedLayout(document, {{word}, {word}}, {180, 0});
+        QCOMPARE(m_library->shownTurns(document), QList<int>({180}));
+        QSignalSpy turned(m_library.get(), &Library::pageTurnsChanged);
+        m_library->turnPage(document, 0, 90);
+        QCOMPARE(m_library->shownTurns(document), QList<int>({270}));
+        QCOMPARE(m_library->readTurns(document), QList<int>({180})); // the words are where they were
+        m_library->turnPage(document, 0, 90);
+        QCOMPARE(m_library->shownTurns(document), QList<int>({0})); // as it is in the file, although it was read turned
+        m_library->turnPage(document, 2, -90); // a page nothing was read from
+        QCOMPARE(m_library->shownTurns(document), QList<int>({0, 0, 270}));
+        QCOMPARE(int(turned.size()), 3);
+        QCOMPARE(turned.constFirst().constFirst().toLongLong(), document);
+        m_library->turnPage(document, 0, 45); // no way a page stands
+        m_library->turnPage(document, -1, 90);
+        m_library->turnPage(987654321, 0, 90);
+        QCOMPARE(int(turned.size()), 3);
+        // Reading the document again does not undo what the user did.
+        Store::setRecognizedLayout(document, {{word}}, {180});
+        QCOMPARE(m_library->shownTurns(document), QList<int>({0, 0, 270}));
         m_library->moveToTrash(ids({document}));
         m_library->emptyTrash();
 
@@ -1520,7 +1542,7 @@ def process(document):
             const qint64 id = idOf(name);
             QVERIFY2(id > 0, qPrintable(name));
             QCOMPARE(Store::document(id).ocr, OcrState::Done);
-            QCOMPARE(m_library->pageTurns(id), turn == 0 ? QList<int>() : QList<int>({turn}));
+            QCOMPARE(m_library->readTurns(id), turn == 0 ? QList<int>() : QList<int>({turn}));
             // What it says is found, ...
             QVERIFY2(m_library->indexedText(id).contains(u"tomato seedlings"_s), qPrintable(name));
             // ... and its words stand where they do on the upright page: the heading at the
@@ -1533,6 +1555,24 @@ def process(document):
             QVERIFY2(heading.box.center().x() < 0.3 && heading.box.center().y() < 0.25, qPrintable(name));
             QVERIFY(heading.box.width() > heading.box.height());
         }
+        QCOMPARE(m_library->count(u"seedlings"_s), 3);
+
+        // A page the user turned is read the way the user turned it, and tesseract is not
+        // asked how it stands: wrongly here, to tell the two apart.
+        const qint64 onHead = idOf(u"onhead.png"_s);
+        m_library->turnPage(onHead, 0, 90);
+        QCOMPARE(m_library->shownTurns(onHead), QList<int>({270}));
+        m_library->requestOcr(ids({onHead}));
+        settle();
+        QCOMPARE(Store::document(onHead).ocr, OcrState::Done);
+        // (What it says is found all the same: tesseract reads a page on its side.)
+        QCOMPARE(m_library->readTurns(onHead), QList<int>({270}));
+        // Turned back, and read again: all is well.
+        m_library->turnPage(onHead, 0, -90);
+        m_library->requestOcr(ids({onHead}));
+        settle();
+        QCOMPARE(m_library->readTurns(onHead), QList<int>({180}));
+        QVERIFY(m_library->indexedText(onHead).contains(u"tomato seedlings"_s));
         QCOMPARE(m_library->count(u"seedlings"_s), 3);
     }
 

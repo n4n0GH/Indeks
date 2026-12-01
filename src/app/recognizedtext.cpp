@@ -27,6 +27,14 @@ RecognizedText::RecognizedText(QObject *parent)
             load();
         }
     });
+    // A page was turned: what is selected and found stays, it is only shown otherwise.
+    connect(App::instance()->library(), &Library::pageTurnsChanged, this, [this](qint64 id) {
+        if (id == m_documentId) {
+            loadTurns();
+            ++m_revision;
+            Q_EMIT handledChanged();
+        }
+    });
 }
 
 void RecognizedText::setDocumentId(qint64 id)
@@ -56,7 +64,7 @@ void RecognizedText::setOwnTextPages(const QList<int> &pages)
 void RecognizedText::load()
 {
     m_pages = m_documentId > 0 ? App::instance()->library()->recognizedLayout(m_documentId) : QList<Ocr::Page>();
-    m_turns = m_documentId > 0 ? App::instance()->library()->pageTurns(m_documentId) : QList<int>();
+    loadTurns();
     m_lines.clear();
     clear();
     ++m_revision;
@@ -75,9 +83,16 @@ bool RecognizedText::isAvailable() const
     return false;
 }
 
+void RecognizedText::loadTurns()
+{
+    const Library *library = App::instance()->library();
+    m_readTurns = m_documentId > 0 ? library->readTurns(m_documentId) : QList<int>();
+    m_shownTurns = m_documentId > 0 ? library->shownTurns(m_documentId) : QList<int>();
+}
+
 int RecognizedText::turn(int page) const
 {
-    return m_turns.value(page);
+    return m_shownTurns.value(page);
 }
 
 bool RecognizedText::hasWords(int page) const
@@ -169,7 +184,7 @@ void RecognizedText::take(int page, int first, int last)
     }
     m_page = page;
     m_text = Ocr::textOf(chosen);
-    m_geometry = shapes(rects, turn(page));
+    m_geometry = shapes(rects, readTurn(page));
     Q_EMIT selectionChanged();
 }
 
@@ -180,8 +195,8 @@ void RecognizedText::selectBetween(int page, const QPointF &from, const QPointF 
         return;
     }
     // The words are where they stand on the upright page; the places come from the page as it is.
-    int first = nearest(page, Ocr::uprightPlace(from, turn(page)));
-    int last = nearest(page, Ocr::uprightPlace(to, turn(page)));
+    int first = nearest(page, Ocr::uprightPlace(from, readTurn(page)));
+    int last = nearest(page, Ocr::uprightPlace(to, readTurn(page)));
     if (first < 0 || last < 0) {
         clear();
         return;
@@ -195,7 +210,7 @@ void RecognizedText::selectBetween(int page, const QPointF &from, const QPointF 
 
 void RecognizedText::selectWordAt(int page, const QPointF &onPage)
 {
-    const QPointF point = Ocr::uprightPlace(onPage, turn(page));
+    const QPointF point = Ocr::uprightPlace(onPage, readTurn(page));
     const int word = hasWords(page) ? nearest(page, point) : -1;
     // Only a word that is pointed at, give or take a little: a double click into the empty
     // part of a page is not meant for the nearest word.
@@ -319,7 +334,8 @@ QVariantMap RecognizedText::hit(int index) const
         {u"before"_s, hit.before},
         {u"match"_s, hit.match},
         {u"after"_s, hit.after},
-        {u"top"_s, hit.rects.constFirst().top()},
+        // Of the page as it is shown, which the user may have turned since it was read.
+        {u"top"_s, Ocr::uprightRect(Ocr::placeOnPage(hit.rects.constFirst(), readTurn(hit.page)), turn(hit.page)).top()},
     };
 }
 
@@ -328,7 +344,7 @@ QList<QPolygonF> RecognizedText::marks(int page) const
     QList<QPolygonF> result;
     for (const Hit &hit : m_hits) {
         if (hit.page == page) {
-            result += shapes(hit.rects, turn(page));
+            result += shapes(hit.rects, readTurn(page));
         }
     }
     return result;
@@ -339,7 +355,7 @@ QList<QPolygonF> RecognizedText::currentMarks() const
     if (m_current < 0 || m_current >= m_hits.size()) {
         return {};
     }
-    return shapes(m_hits.at(m_current).rects, turn(m_hits.at(m_current).page));
+    return shapes(m_hits.at(m_current).rects, readTurn(m_hits.at(m_current).page));
 }
 
 void RecognizedText::setCurrent(int index)

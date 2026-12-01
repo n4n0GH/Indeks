@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QHash>
 #include <QImage>
 #include <QList>
 #include <QPointF>
@@ -59,6 +60,8 @@ using Page = QList<Word>;
 QPointF uprightPlace(const QPointF &onPage, int turn);
 /** Where on the page as it is in the file something stands that is given on the upright page. */
 QRectF placeOnPage(const QRectF &upright, int turn);
+/** The other way round: where something on the page as it is in the file stands once the page is upright. */
+QRectF uprightRect(const QRectF &onPage, int turn);
 
 /** What tesseract made of one image. */
 struct Recognized {
@@ -108,9 +111,17 @@ bool isTooSmallForText(const QSize &size);
  * it stands. One that seems to be turned is read both ways, and the turned reading is
  * taken only if it is clearly the better one (see parseLayout()): showing an upright page
  * on its head would be worse than leaving one that is not.
+ *
+ * @p knownTurn, if given, is asked of each image how it is to be turned. Where it says (0,
+ * 90, 180 or 270), the image is read that way and tesseract is not asked: this is how a page
+ * that the user turned is read the way the user turned it. -1 leaves it to tesseract.
  */
-QList<Recognized>
-recognizeAll(int count, const std::function<QImage(int)> &image, const QString &languages, int parallel = 0, const std::function<void(int)> &progress = {});
+QList<Recognized> recognizeAll(int count,
+                               const std::function<QImage(int)> &image,
+                               const QString &languages,
+                               int parallel = 0,
+                               const std::function<void(int)> &progress = {},
+                               const std::function<int(int)> &knownTurn = {});
 
 /** Recognises text in @p image. @p ok is false if tesseract could not be run. */
 QString recognize(const QImage &image, const QString &languages, bool *ok = nullptr);
@@ -121,13 +132,20 @@ QImage readImageFile(const QString &path);
 /**
  * Recognises text in an image file of any format Qt can read. @p layout, if given, gets
  * the words and where they stand: one page; @p turns how that page had to be turned.
+ * @p knownTurn is how it is to be turned, if that is known; see recognizeAll().
  */
-QString recognizeImageFile(const QString &path, const QString &languages, bool *ok = nullptr, QList<Page> *layout = nullptr, QList<int> *turns = nullptr);
+QString recognizeImageFile(const QString &path,
+                           const QString &languages,
+                           bool *ok = nullptr,
+                           QList<Page> *layout = nullptr,
+                           QList<int> *turns = nullptr,
+                           int knownTurn = -1);
 
 /**
  * Renders up to @p maxPages pages of a PDF and recognises the text on them, @p parallel at a
  * time. @p layout, if given, gets the words of each of those pages and where they stand,
- * and @p turns how each of them had to be turned.
+ * and @p turns how each of them had to be turned. @p knownTurns says of the pages it has
+ * how they are to be turned; see recognizeAll().
  */
 QString recognizePdfFile(const QString &path,
                          const QString &languages,
@@ -135,5 +153,6 @@ QString recognizePdfFile(const QString &path,
                          int parallel = 0,
                          bool *ok = nullptr,
                          QList<Page> *layout = nullptr,
-                         QList<int> *turns = nullptr);
+                         QList<int> *turns = nullptr,
+                         const QHash<int, int> &knownTurns = {});
 }

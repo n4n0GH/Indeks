@@ -86,8 +86,24 @@ void setFingerprint(qint64 id, const QString &hash, const Fingerprint &print);
  */
 void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages, const QList<int> &turns = {});
 QList<Ocr::Page> recognizedLayout(qint64 id);
-/** How each page that was read has to be turned; empty if none of them has to be. */
-QList<int> pageTurns(qint64 id);
+/**
+ * How each page was turned when it was read, which is where its words are noted; empty if
+ * none of them was. Not what a page is shown at: see shownTurns().
+ */
+QList<int> readTurns(qint64 id);
+/**
+ * The user turned a page: by 0, 90, 180 or 270 degrees clockwise, counted from how the
+ * page is in the file. That is the user's word on the page and stands above what was found
+ * out when it was read, a turn of 0 too. Kept for each page by itself (table `page_turns`).
+ */
+void setChosenTurn(qint64 id, int page, int turn);
+/** The pages the user turned, and how. */
+QHash<int, int> chosenTurns(qint64 id);
+/**
+ * How each page is to be shown: as the user turned it, and otherwise as it was read. A page
+ * the list does not reach is not turned.
+ */
+QList<int> shownTurns(qint64 id);
 bool hasRecognizedLayout(qint64 id);
 void clearRecognizedLayout(qint64 id);
 

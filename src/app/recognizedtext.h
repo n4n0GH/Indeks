@@ -30,10 +30,14 @@
  * on one page, and always whole words: where a word begins and ends is known, where its
  * letters do is not.
  *
- * A page that was scanned the wrong way round is shown turned (turn()). Places are still
- * those of the page as it is in the file, taken and given: a viewer turns the page with all
- * that lies on it, and need not know more than by how much. Only how far down a hit stands
- * (hit()) is said of the page as it is shown, for bringing it into view.
+ * A page that was scanned the wrong way round, or that the user turned, is shown turned
+ * (turn()); this says so of every page of a document, with words or without. Places are
+ * still those of the page as it is in the file, taken and given: a viewer turns the page
+ * with all that lies on it, and need not know more than by how much. Only how far down a
+ * hit stands (hit()) is said of the page as it is shown, for bringing it into view.
+ *
+ * The words themselves are kept where they stood on the page as it was turned when it was
+ * read, which need not be how it is shown now: the user may have turned it since.
  */
 class RecognizedText : public QObject
 {
@@ -121,8 +125,8 @@ public:
     QList<QPolygonF> currentMarks() const;
 
     /**
-     * By how many degrees a page is to be shown turned, clockwise, for its text to stand
-     * upright: 0, 90, 180 or 270. Changes with layoutChanged().
+     * By how many degrees a page is to be shown turned, clockwise: 0, 90, 180 or 270. As the
+     * user turned it, and otherwise as it was read. Changes with handledChanged().
      */
     Q_INVOKABLE int turn(int page) const;
     /** Whether there are recognised words on a page that this is to handle. */
@@ -170,6 +174,12 @@ private:
         QString after;
     };
     void load();
+    void loadTurns();
+    /** How a page was turned when it was read. */
+    int readTurn(int page) const
+    {
+        return m_readTurns.value(page);
+    }
     const QList<Line> &lines(int page);
     /** The word at a place, or the nearest one; -1 on a page without words. */
     int nearest(int page, const QPointF &point);
@@ -180,7 +190,8 @@ private:
 
     qint64 m_documentId = 0;
     QList<Indeks::Ocr::Page> m_pages; ///< the words, where they stand on the upright page
-    QList<int> m_turns;
+    QList<int> m_readTurns; ///< how each page was turned when it was read: where m_pages counts from
+    QList<int> m_shownTurns; ///< how each page is shown
     QList<int> m_ownTextPages;
     QSet<int> m_skipped;
     QHash<int, QList<Line>> m_lines;

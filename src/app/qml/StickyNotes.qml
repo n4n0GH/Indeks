@@ -90,6 +90,19 @@ Item {
     QQC2.Menu {
         id: pageMenu
 
+        // This page, which need not be the one the commands of the same names mean: they
+        // turn the page in the middle of the view.
+        QQC2.MenuItem {
+            text: i18nc("@action:inmenu", "Turn Page Clockwise")
+            icon.name: "object-rotate-right"
+            onTriggered: App.library.turnPage(root.documentId, root.page, 90)
+        }
+        QQC2.MenuItem {
+            text: i18nc("@action:inmenu", "Turn Page Counterclockwise")
+            icon.name: "object-rotate-left"
+            onTriggered: App.library.turnPage(root.documentId, root.page, -90)
+        }
+        QQC2.MenuSeparator {}
         QQC2.MenuItem {
             text: i18nc("@action:inmenu", "Add Note Here")
             icon.name: "note"

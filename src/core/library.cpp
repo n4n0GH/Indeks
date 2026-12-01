@@ -2664,9 +2664,30 @@ QList<Ocr::Page> Library::recognizedLayout(qint64 id) const
     return Store::recognizedLayout(id);
 }
 
-QList<int> Library::pageTurns(qint64 id) const
+QList<int> Library::readTurns(qint64 id) const
 {
-    return Store::pageTurns(id);
+    return Store::readTurns(id);
+}
+
+QList<int> Library::shownTurns(qint64 id) const
+{
+    return Store::shownTurns(id);
+}
+
+void Library::turnPage(qint64 id, int page, int by)
+{
+    if (page < 0 || by % 90 != 0 || !Store::document(id).isValid()) {
+        return;
+    }
+    const int shown = Store::shownTurns(id).value(page);
+    const int turn = ((shown + by) % 360 + 360) % 360;
+    if (turn == shown) {
+        return;
+    }
+    Store::setChosenTurn(id, page, turn);
+    Q_EMIT pageTurnsChanged(id);
+    // The list shows the first page of a document as its thumbnail.
+    touchDocument(id);
 }
 
 void Library::requestRecognizedLayout(qint64 id)

@@ -120,6 +120,8 @@ Item {
     readonly property Kirigami.Action zoomIn: Wrapped { name: "view_zoom_in" }
     readonly property Kirigami.Action zoomOut: Wrapped { name: "view_zoom_out" }
     readonly property Kirigami.Action zoomReset: Wrapped { name: "view_zoom_reset" }
+    readonly property Kirigami.Action turnRight: Wrapped { name: "view_turn_right" }
+    readonly property Kirigami.Action turnLeft: Wrapped { name: "view_turn_left" }
     readonly property Kirigami.Action rawView: Wrapped { name: "view_raw" }
 
     // Application

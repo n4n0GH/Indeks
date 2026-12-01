@@ -243,7 +243,42 @@ void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages, const QList<i
     }
 }
 
-QList<int> pageTurns(qint64 id)
+void setChosenTurn(qint64 id, int page, int turn)
+{
+    if (page < 0 || page > 100000 || (turn != 0 && turn != 90 && turn != 180 && turn != 270)) {
+        return;
+    }
+    Database::exec(u"INSERT OR REPLACE INTO page_turns (doc_id, page, turn) VALUES (?, ?, ?)"_s, {id, page, turn});
+}
+
+QHash<int, int> chosenTurns(qint64 id)
+{
+    QHash<int, int> turns;
+    QSqlQuery query = Database::exec(u"SELECT page, turn FROM page_turns WHERE doc_id = ?"_s, {id});
+    while (query.next()) {
+        const int page = query.value(0).toInt();
+        const int turn = query.value(1).toInt();
+        if (page >= 0 && page <= 100000 && (turn == 0 || turn == 90 || turn == 180 || turn == 270)) {
+            turns.insert(page, turn);
+        }
+    }
+    return turns;
+}
+
+QList<int> shownTurns(qint64 id)
+{
+    QList<int> turns = readTurns(id);
+    const QHash<int, int> chosen = chosenTurns(id);
+    for (auto it = chosen.cbegin(); it != chosen.cend(); ++it) {
+        while (turns.size() <= it.key()) {
+            turns.append(0);
+        }
+        turns[it.key()] = it.value();
+    }
+    return turns;
+}
+
+QList<int> readTurns(qint64 id)
 {
     QList<int> turns;
     QSqlQuery query = Database::exec(u"SELECT page, turn FROM recognized_words WHERE doc_id = ? AND turn <> 0 ORDER BY page"_s, {id});

@@ -454,6 +454,12 @@ StatefulApp.StatefulWindow {
             case "view_zoom_reset":
                 previewPane.zoomReset();
                 break;
+            case "view_turn_right":
+                previewPane.turnPage(90);
+                break;
+            case "view_turn_left":
+                previewPane.turnPage(-90);
+                break;
             case "view_raw":
                 previewPane.toggleRaw();
                 break;

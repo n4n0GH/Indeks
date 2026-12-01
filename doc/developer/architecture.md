@@ -264,15 +264,31 @@ of it stands.
   a page on its head reads as nonsense, but a page on its side Tesseract reads just as
   well as an upright one, only that its words stand on end. The turn (90, 180 or 270
   degrees clockwise) is kept with the words of the page (`recognized_words.turn`,
-  `Store::pageTurns()`), and the words are kept where they stand on the upright page, so
+  `Store::readTurns()`), and the words are kept where they stand on the upright page, so
   that lines run from left to right for whoever selects in them.
+- **Pages the user turned.** *Turn Page Clockwise* and *Counterclockwise*
+  (`Library::turnPage()`) note for a page how it is to be shown, counted from how it is in
+  the file (table `page_turns`, `Store::setChosenTurn()`). That is the user's word and
+  stands above what was found out, a turn of 0 too: `Store::shownTurns()` is what a page is
+  shown at, the chosen turn where there is one and the read turn otherwise. The two are
+  kept apart because the words of a page stay where they were read: `RecognizedText` places
+  them by the read turn and says the shown one to the viewer (`turn()`), so a page that was
+  turned after it was read still has its words under the pointer. Recognition takes a
+  chosen turn as known (`knownTurn` of `Ocr::recognizeAll()`): the page is read that way and
+  Tesseract is not asked, which is how a page it got wrong is put right for good. Turning
+  does not start recognition by itself; *Recognize Text (OCR)* does.
 - **Showing a turned page.** The viewers turn the item that is the page (`rotation`), with
   all that lies on it: the picture, the marks, the drawing, the notes. Everything on a page
   is placed in the page as it is in the file, so drawings and notes need to know nothing,
   and the same drawing fits the file in any other program. `RecognizedText` alone goes
   between the two (`Ocr::uprightPlace()`, `placeOnPage()`): it takes and gives places on
   the page as it is, and keeps its words upright. `StickyNotes` turns its notes back so
-  that they stand upright (`turn`). Thumbnails do not know of turns.
+  that they stand upright (`turn`), and has the two commands in its menu for the page it
+  lies on. The commands of the command bar go by way of `PreviewPane::turnPage()` to the
+  viewer (`turnable`, `turnPage()`), which turns the page in view. The thumbnail of a
+  document is turned as its first page is shown: the list reads that turn with its rows
+  (`DocumentRow::turn`) and puts it into the address, and `ThumbnailProvider` turns the
+  picture as it hands it out, so the cache keeps one picture whatever is done to the page.
 - **The recognised text as text.** *Show Recognized Text* is the viewer's raw view
   (`rawAvailable`, `rawText`), which `PreviewPane` answers itself for a scan: it shows the
   text of the index in the viewer for stored text (`recognizedShown`). `App.rawViewText`
@@ -351,8 +367,8 @@ whichever is shown.
   `App::syncDocumentView()` keeps the marks of those actions with the model and the
   settings, whoever changed them.
 - **A thumbnail's address** is the role `thumbnail` of the model
-  (`ThumbnailProvider::address()`): number, kind, time of change and size of the document
-  and the path of its file. It is empty for kinds that have none (anything but pictures,
+  (`ThumbnailProvider::address()`): number, kind, time of change and size of the document,
+  by how much its first page is shown turned, and the path of its file. It is empty for kinds that have none (anything but pictures,
   PDFs and plain text), for parts of other documents, for files that are not on this
   computer (`DocumentRow::path` is only set for local files) and for missing or
   unavailable ones; the tile shows the icon of the type then, as it does until the

@@ -70,6 +70,8 @@ class App : public AbstractKirigamiApplication
     Q_PROPERTY(bool textEditing READ isTextEditing WRITE setTextEditing NOTIFY textEditingChanged)
     /** Whether what the preview shows can be made larger and smaller. Set by the window. */
     Q_PROPERTY(bool previewZoomable READ isPreviewZoomable WRITE setPreviewZoomable NOTIFY previewChanged)
+    /** Whether the preview shows pages, or a picture, that can be turned. Set by the window. */
+    Q_PROPERTY(bool previewTurnable READ isPreviewTurnable WRITE setPreviewTurnable NOTIFY previewChanged)
     /**
      * Whether the preview shows something laid out for reading that it can also show as it
      * is in the file (formatted text, a table, indented JSON), and whether it does the
@@ -159,6 +161,11 @@ public:
         return m_previewZoomable;
     }
     void setPreviewZoomable(bool zoomable);
+    bool isPreviewTurnable() const
+    {
+        return m_previewTurnable;
+    }
+    void setPreviewTurnable(bool turnable);
     bool isRawViewAvailable() const
     {
         return m_rawViewAvailable;
@@ -383,6 +390,7 @@ private:
     QString m_currentScript;
     bool m_textEditing = false;
     bool m_previewZoomable = false;
+    bool m_previewTurnable = false;
     bool m_rawViewAvailable = false;
     bool m_tableShown = false;
     bool m_rawView = false;

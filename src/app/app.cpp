@@ -766,6 +766,9 @@ void App::setupActions()
     addRequest(u"view_zoom_in"_s, i18nc("@action", "Zoom In"), u"zoom-in"_s, QKeySequence::ZoomIn);
     addRequest(u"view_zoom_out"_s, i18nc("@action", "Zoom Out"), u"zoom-out"_s, QKeySequence::ZoomOut);
     addRequest(u"view_zoom_reset"_s, i18nc("@action", "Reset Zoom"), u"zoom-original"_s, Qt::CTRL | Qt::Key_0);
+    // The page that is in view, as it is shown from now on; the file stays as it is.
+    addRequest(u"view_turn_right"_s, i18nc("@action", "Turn Page Clockwise"), u"object-rotate-right"_s, Qt::CTRL | Qt::Key_R);
+    addRequest(u"view_turn_left"_s, i18nc("@action", "Turn Page Counterclockwise"), u"object-rotate-left"_s, Qt::CTRL | Qt::SHIFT | Qt::Key_R);
     // Formatted text as its source, a table as the lines of its file, indented JSON as it was
     // written. What the preview calls it depends on what it shows.
     addToggle(u"view_raw"_s, i18nc("@action", "Show Unformatted"), u"format-text-code"_s, Qt::CTRL | Qt::Key_U, false, [this](bool checked) {
@@ -934,6 +937,8 @@ void App::updateActions()
     enable(u"view_zoom_in"_s, m_previewZoomable);
     enable(u"view_zoom_out"_s, m_previewZoomable);
     enable(u"view_zoom_reset"_s, m_previewZoomable);
+    enable(u"view_turn_right"_s, m_previewTurnable);
+    enable(u"view_turn_left"_s, m_previewTurnable);
     enable(u"view_raw"_s, m_rawViewAvailable);
     for (const QLatin1StringView name : tableActions) {
         enable(name, m_tableShown);
@@ -1132,6 +1137,15 @@ void App::setPreviewZoomable(bool zoomable)
 {
     if (m_previewZoomable != zoomable) {
         m_previewZoomable = zoomable;
+        updateActions();
+        Q_EMIT previewChanged();
+    }
+}
+
+void App::setPreviewTurnable(bool turnable)
+{
+    if (m_previewTurnable != turnable) {
+        m_previewTurnable = turnable;
         updateActions();
         Q_EMIT previewChanged();
     }

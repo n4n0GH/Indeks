@@ -193,6 +193,15 @@ ColumnLayout {
     function zoomReset(): void {
         zoom = 1;
     }
+    // Pages can be turned, for those that are in the file the wrong way round; see
+    // RecognizedText for how a page comes to be shown turned. The page in view is the one.
+    readonly property bool turnable: ready
+    function turnPage(by: int): void {
+        const page = currentPage;
+        App.library.turnPage(documentId, page, by);
+        // A page that lies on its side now is as high as it was wide: it stays in view.
+        Qt.callLater(() => pages.positionViewAtIndex(page, ListView.Contain));
+    }
     // Notes can be stuck to a place here; the bar above the preview offers that, see
     // PreviewToolBar, and sets placingNote for the next click to put one down.
     readonly property bool stickyAvailable: ready

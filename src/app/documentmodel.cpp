@@ -225,7 +225,7 @@ QVariant DocumentModel::data(const QModelIndex &index, int role) const
         if (row.missing || (row.sourceId != 0 && !m_library->isSourceAvailable(row.sourceId))) {
             return QString();
         }
-        return ThumbnailProvider::address(row.id, row.kind, row.path, row.mtime, row.size);
+        return ThumbnailProvider::address(row.id, row.kind, row.path, row.mtime, row.size, row.turn);
     case FlaggedRole:
         return row.flagged;
     case AnnotatedRole:
@@ -283,7 +283,11 @@ QString DocumentModel::rowsSql(const QString &where) const
            "d.pages, d.comment, "
            "(SELECT group_concat(f.name, char(31)) FROM document_folders df JOIN folders f ON f.id = df.folder_id WHERE df.doc_id = d.id), "
            "(SELECT m.value FROM metadata m WHERE m.doc_id = d.id AND m.key = 'emailFrom'), "
-           "d.url "
+           "d.url, "
+           // How the first page is shown: as the user turned it, and otherwise as it was read
+           // (Store::shownTurns()).
+           "COALESCE((SELECT c.turn FROM page_turns c WHERE c.doc_id = d.id AND c.page = 0), "
+           "(SELECT w.turn FROM recognized_words w WHERE w.doc_id = d.id AND w.page = 0), 0) "
            "FROM documents d WHERE %1 ORDER BY %2 %3, d.id LIMIT %4"_s.arg(where, order, m_sortDescending ? u"DESC"_s : u"ASC"_s)
                .arg(MaxRows + 1);
 }
