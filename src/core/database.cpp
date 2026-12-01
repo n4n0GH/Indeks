@@ -8,6 +8,8 @@
 #include "paths.h"
 
 #include <QAtomicInt>
+#include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -20,6 +22,20 @@ using namespace Qt::StringLiterals;
 
 namespace Indeks
 {
+
+namespace
+{
+/** At which Paths::databaseGeneration() the calling thread's connection was opened. */
+thread_local int t_generation = -1;
+/** A statement of the main thread that takes longer than this is said in the log. */
+constexpr int SlowInMainThreadMs = 250;
+
+bool inMainThread()
+{
+    const QCoreApplication *application = QCoreApplication::instance();
+    return application && application->thread()->isCurrentThread();
+}
+}
 
 static QString connectionName()
 {
@@ -179,8 +195,20 @@ QSqlDatabase Database::connection()
 {
     const QString name = connectionName();
     if (QSqlDatabase::contains(name)) {
-        return QSqlDatabase::database(name);
+        if (t_generation == Paths::databaseGeneration()) {
+            return QSqlDatabase::database(name);
+        }
+        // Every thread lets go of the index before another database is opened: that is what
+        // Library::databaseAboutToChange is for. One that did not would go on reading and
+        // writing the database that was left, and what it found there would be shown as
+        // being in this one. That is not left to everyone remembering: the connection is
+        // closed here and opened to the database that is in use. That it came to this is a
+        // mistake all the same, and said as one.
+        qCCritical(INDEKS_CORE) << "A thread kept its connection to the index while another database was opened; it is opened anew, to"
+                                << Paths::databaseFile() << "- see Library::databaseAboutToChange";
+        closeConnection();
     }
+    t_generation = Paths::databaseGeneration();
 
     QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, name);
     db.setDatabaseName(Paths::databaseFile());
@@ -251,8 +279,16 @@ QSqlQuery Database::exec(const QString &sql, const QVariantList &binds)
     for (const QVariant &bind : binds) {
         query.addBindValue(bind);
     }
+    // The interface never waits: what takes long belongs in a thread (see "What runs where"
+    // in the developer documentation). Whoever puts something slow into the main thread, or
+    // makes it wait for a writer, finds it here instead of in a window that stands still.
+    QElapsedTimer timer;
+    timer.start();
     if (!query.exec()) {
         qCWarning(INDEKS_CORE) << "SQL failed:" << sql << binds << query.lastError().text();
+    }
+    if (timer.elapsed() >= SlowInMainThreadMs && inMainThread()) {
+        qCInfo(INDEKS_CORE) << "A statement held up the main thread for" << timer.elapsed() << "ms:" << sql.left(200);
     }
     return query;
 }

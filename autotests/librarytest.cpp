@@ -33,6 +33,9 @@
 #include <QSqlQuery>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QThread>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QTest>
 #include <QTransform>
 
@@ -2390,6 +2393,31 @@ def process(document):
         // An empty folder is no database, but one can be started in it.
         QVERIFY(!Library::databaseProblem(first, false).isEmpty());
         QCOMPARE(Library::databaseProblem(first, true), QString());
+        // A thread that does not let go of the index when another database is opened, as
+        // every thread is to (Library::databaseAboutToChange) ...
+        QThread stray;
+        QObject inStray;
+        inStray.moveToThread(&stray);
+        stray.start();
+        const auto leaveStray = qScopeGuard([&stray] {
+            stray.quit();
+            stray.wait(5000);
+        });
+        const QString rows = u"SELECT COUNT(*) FROM documents"_s;
+        const auto rowsThere = [&inStray, &rows] {
+            int found = -1;
+            QMetaObject::invokeMethod(
+                &inStray,
+                [&found, &rows] {
+                    found = Database::value(rows).toInt();
+                },
+                Qt::BlockingQueuedConnection);
+            return found;
+        };
+        const int rowsAtHome = Database::value(rows).toInt();
+        QVERIFY(rowsAtHome > 1);
+        QCOMPARE(rowsThere(), rowsAtHome);
+
         QCOMPARE(m_library->switchDatabase(first, true), QString());
         QCOMPARE(QDir::cleanPath(m_library->databaseDir()), first);
         QCOMPARE(m_library->count(QString()), 0);
@@ -2400,6 +2428,19 @@ def process(document):
         settle();
         QVERIFY(Store::document(id).url.toLocalFile().startsWith(first + "/files/"_L1));
         QCOMPARE(m_library->count(u"ketch"_s), 1);
+
+        // ... is not left reading the database that was left: its next statement goes to the
+        // one that is open, and the log says what it should have done.
+        QTest::ignoreMessage(QtCriticalMsg, QRegularExpression(u"A thread kept its connection to the index"_s));
+        QCOMPARE(Database::value(rows).toInt(), 1);
+        QCOMPARE(rowsThere(), 1);
+        QCOMPARE(rowsThere(), 1); // said once, not with every statement
+        QMetaObject::invokeMethod(
+            &inStray,
+            [] {
+                Database::closeConnection();
+            },
+            Qt::BlockingQueuedConnection);
 
         // A folder that cannot be reached is refused and the open database stays open.
         QVERIFY(!m_library->switchDatabase(share.filePath(u"not-mounted"_s)).isEmpty());

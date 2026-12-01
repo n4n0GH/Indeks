@@ -573,6 +573,26 @@ sent where.
 Each thread has its own SQLite connection. The database runs in WAL mode on local storage
 and with a classic journal on network shares.
 
+Three of these rules are kept by the code itself and not only by whoever writes it:
+
+- **A connection belongs to its database.** Every thread closes its connection before
+  another database is opened; `Library::databaseAboutToChange` is the moment. A thread
+  that did not is found out at its next statement: `Database::connection()` remembers at
+  which `Paths::databaseGeneration()` a connection was opened, closes one that is older and
+  opens it to the database in use. The log says so as a fault, since it is one, but
+  nothing is read from or written to the database that was left. `librarytest` checks it.
+- **`Library` is the main thread's.** Whatever changes the library ends in
+  `Library::touch()`, which says so in the log if it is called from another thread, and
+  stops a debug build there. A thread works with `Store` and `Indexing` and reports with
+  a signal of its own, as `IndexWorker` does.
+- **The interface never waits.** `Database::exec()` writes into the log every statement
+  that held up the main thread for a quarter of a second or more (category
+  `io.github.n4n0gh.indeks.core`, as information). Counting a large table where the
+  interface waits for it, or a write that waits for the indexer, shows up there, on a
+  database that is large enough to show it.
+
+The tests are run in a debug build by the *CI* workflow, so assertions count there.
+
 ## Principles the code keeps to
 
 - **Indexed files are never written to.** Editing and drawing work on a copy in the

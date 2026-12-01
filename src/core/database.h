@@ -21,13 +21,22 @@ namespace Indeks
 class Database
 {
 public:
-    /** Connection of the calling thread; opens and migrates the database on first use. */
+    /**
+     * Connection of the calling thread; opens and migrates the database on first use.
+     *
+     * A connection belongs to the database it was opened to. A thread that still has one
+     * when another database is opened (Paths::setDatabaseDir()) gets a new one here, to the
+     * database in use, and the log says that it should have closed its own.
+     */
     static QSqlDatabase connection();
 
     /** Closes the calling thread's connection. Call before a worker thread ends. */
     static void closeConnection();
 
-    /** Prepares, binds positionally and executes @p sql. Logs failures. */
+    /**
+     * Prepares, binds positionally and executes @p sql. Logs failures, and statements that
+     * hold up the main thread for a quarter of a second or more.
+     */
     static QSqlQuery exec(const QString &sql, const QVariantList &binds = {});
 
     /** Convenience for single-value queries. */

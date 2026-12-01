@@ -644,6 +644,16 @@ QStringList Library::ocrLanguages() const
 
 void Library::touch()
 {
+    // Whatever changes the library ends up here, so this is where it is seen to that it
+    // happens where Library lives. From another thread, what Library keeps would be read and
+    // written by two at once, and its signals would reach the interface out of turn. Such a
+    // thread uses Store and Indexing, and says what it did with a signal of its own.
+    if (!thread()->isCurrentThread()) {
+        qCCritical(INDEKS_CORE) << "Library was changed from a thread other than its own; this must not be";
+        Q_ASSERT_X(false, "Library::touch", "Library is used from the main thread only");
+        QMetaObject::invokeMethod(this, &Library::touch, Qt::QueuedConnection);
+        return;
+    }
     if (!m_changeTimer.isActive()) {
         m_changeTimer.start();
     }

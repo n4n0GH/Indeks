@@ -23,6 +23,11 @@ QString defaultDataDir();
  * making it would quietly start an empty database on the local disk in its place.
  */
 void setDatabaseDir(const QString &dir);
+/**
+ * Goes up with every setDatabaseDir(). A connection to the index remembers the number it was
+ * opened at, which is how one that outlived its database is told; see Database::connection().
+ */
+int databaseGeneration();
 /** Documents created inside Indeks. */
 QString filesDir();
 /** Working copies of external documents that were annotated or edited. */

@@ -24,6 +24,7 @@ namespace
 {
 Q_GLOBAL_STATIC(QMutex, s_mutex)
 Q_GLOBAL_STATIC(QString, s_databaseDir)
+Q_CONSTINIT QAtomicInt s_generation = Q_BASIC_ATOMIC_INITIALIZER(0);
 
 /** The chosen database folder; empty while the default one is in use. */
 QString chosenDatabaseDir()
@@ -58,6 +59,12 @@ void setDatabaseDir(const QString &dir)
     const QString cleaned = dir.isEmpty() ? QString() : QDir::cleanPath(dir);
     QMutexLocker locker(s_mutex());
     *s_databaseDir() = cleaned == QDir::cleanPath(defaultDataDir()) ? QString() : cleaned;
+    s_generation.ref();
+}
+
+int databaseGeneration()
+{
+    return s_generation.loadAcquire();
 }
 
 QString dataDir()
