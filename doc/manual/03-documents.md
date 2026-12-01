@@ -248,7 +248,7 @@ has no address to show and opens like any other file.
 
 *New → New Plain Text Document…*, *New Markdown Document…* and *New Formatted Document…*
 create a document that is stored in Indeks' own folder. Such documents can be renamed (`F2`).
-They start out in the inbox.
+They start out in the inbox, and *Locations → Local Storage* in the sidebar lists them all.
 
 ### From the clipboard
 

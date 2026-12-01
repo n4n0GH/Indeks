@@ -349,7 +349,7 @@ void SidebarModel::rebuild()
             // Where the documents are
             const QString sources = u"sources"_s;
             addHeader(items, sources, i18nc("@title:group sidebar", "Locations"));
-            addCounted(sources, u"place"_s, u"place:local"_s, i18nc("@item sidebar", "Stored in Indeks"), u"folder-database"_s, u"is:local"_s);
+            addCounted(sources, u"place"_s, u"place:local"_s, i18nc("@item sidebar", "Local Storage"), u"folder-database"_s, u"is:local"_s);
             // Their numbers come with the others, from the background.
             const QVariantList sourceList = m_library->sources(false);
             for (const QVariant &entry : sourceList) {

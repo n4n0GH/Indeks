@@ -8,6 +8,12 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
+## Since version 0.7.2
+
+- **Local Storage:** The entry *Stored in Indeks* under *Locations* in the sidebar is now
+  called *Local Storage*. The *Information* tab says the same as the location of a
+  document that is stored in Indeks' own folder.
+
 ## Version 0.7.2
 
 - **An added attachment stays with its message:** An attachment that is added to Indeks

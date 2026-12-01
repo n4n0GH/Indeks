@@ -1238,7 +1238,7 @@ QVariantMap Library::documentInfo(qint64 id) const
         // A document that holds others, and how many.
         {u"container"_s, container},
         {u"parts"_s, container ? Store::partCount(doc.id) : 0},
-        {u"location"_s, doc.owned ? i18nc("@info where a document is stored", "Stored in Indeks") : location},
+        {u"location"_s, doc.owned ? i18nc("@info where a document is stored", "Local Storage") : location},
         {u"local"_s, local},
         {u"mime"_s, doc.mimeType},
         {u"mimeComment"_s, doc.kind == Kind::Canvas    ? i18nc("@info type of document", "Obsidian canvas")

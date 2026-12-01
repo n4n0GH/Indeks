@@ -62,8 +62,8 @@ database was opened they appear a moment after the entries.
 - **Saved Searches:** Searches you saved. See *Finding*.
 - **Groups:** Your groups, with groups inside groups indented.
 - **Tags:** Your tags.
-- **Locations:** *Stored in Indeks*, which lists documents created in Indeks, and the indexed
-  folders and servers. A location that cannot be reached is marked.
+- **Locations:** *Local Storage*, which lists the documents that are stored in Indeks' own
+  folder, and the indexed folders and servers. A location that cannot be reached is marked.
 
 **Context menus.** A right-click on an entry offers what can be done with it: *Edit…*,
 *Delete…*, *New Subgroup…*, *Update Now*, *Empty Trash…*, *Save Search…*. A right-click on a
