@@ -1784,114 +1784,114 @@ def process(document):
         const auto day = [&](int fromToday) {
             return today.addDays(fromToday).toString(Qt::ISODate);
         };
-        QSignalSpy changes(m_library.get(), &Library::todosChanged);
+        QSignalSpy changes(m_library->todos(), &Todos::changed);
 
         // A line of text is all it takes; a day and a document are extras.
-        const qint64 plain = m_library->addTodo(u"  Water   the plants "_s);
-        const qint64 late = m_library->addTodo(u"Hand in the tax return"_s, document, day(-2));
-        const qint64 near = m_library->addTodo(u"Pay the plumber"_s, 0, day(2));
-        const qint64 far = m_library->addTodo(u"Buy seeds"_s, 0, day(30));
+        const qint64 plain = m_library->todos()->add(u"  Water   the plants "_s);
+        const qint64 late = m_library->todos()->add(u"Hand in the tax return"_s, document, day(-2));
+        const qint64 near = m_library->todos()->add(u"Pay the plumber"_s, 0, day(2));
+        const qint64 far = m_library->todos()->add(u"Buy seeds"_s, 0, day(30));
         QVERIFY(plain > 0 && late > 0 && near > 0 && far > 0);
-        QCOMPARE(m_library->addTodo(u"   "_s), 0); // nothing to do is no to-do
+        QCOMPARE(m_library->todos()->add(u"   "_s), 0); // nothing to do is no to-do
         QCOMPARE(int(changes.size()), 4);
 
         // What is due soonest comes first, what has no day last.
         const auto order = [&] {
             QList<qint64> ids;
-            for (const QVariant &entry : m_library->todos()) {
+            for (const QVariant &entry : m_library->todos()->all()) {
                 ids.append(entry.toMap().value(u"id"_s).toLongLong());
             }
             return ids;
         };
         QCOMPARE(order(), QList<qint64>({late, near, far, plain}));
 
-        QCOMPARE(m_library->todo(plain).value(u"text"_s).toString(), u"Water the plants"_s);
-        QCOMPARE(m_library->todo(plain).value(u"state"_s).toString(), QString());
-        QCOMPARE(m_library->todo(plain).value(u"documentId"_s).toLongLong(), 0);
+        QCOMPARE(m_library->todos()->todo(plain).value(u"text"_s).toString(), u"Water the plants"_s);
+        QCOMPARE(m_library->todos()->todo(plain).value(u"state"_s).toString(), QString());
+        QCOMPARE(m_library->todos()->todo(plain).value(u"documentId"_s).toLongLong(), 0);
         // Past its day, and about a document.
-        const QVariantMap overdue = m_library->todo(late);
+        const QVariantMap overdue = m_library->todos()->todo(late);
         QCOMPARE(overdue.value(u"state"_s).toString(), u"overdue"_s);
         QCOMPARE(overdue.value(u"due"_s).toString(), day(-2));
         QCOMPARE(overdue.value(u"documentId"_s).toLongLong(), document);
         QCOMPARE(overdue.value(u"documentName"_s).toString(), Store::document(document).name);
         // Due within days, and due some time.
-        QCOMPARE(m_library->todo(near).value(u"state"_s).toString(), u"soon"_s);
-        QCOMPARE(m_library->todo(near).value(u"dueText"_s).isNull(), false);
-        QCOMPARE(m_library->todo(far).value(u"state"_s).toString(), QString());
-        QCOMPARE(m_library->todoCounts().value(u"open"_s).toInt(), 4);
-        QCOMPARE(m_library->todoCounts().value(u"overdue"_s).toInt(), 1);
-        QCOMPARE(m_library->todoCounts().value(u"soon"_s).toInt(), 1);
+        QCOMPARE(m_library->todos()->todo(near).value(u"state"_s).toString(), u"soon"_s);
+        QCOMPARE(m_library->todos()->todo(near).value(u"dueText"_s).isNull(), false);
+        QCOMPARE(m_library->todos()->todo(far).value(u"state"_s).toString(), QString());
+        QCOMPARE(m_library->todos()->counts().value(u"open"_s).toInt(), 4);
+        QCOMPARE(m_library->todos()->counts().value(u"overdue"_s).toInt(), 1);
+        QCOMPARE(m_library->todos()->counts().value(u"soon"_s).toInt(), 1);
         // Today counts as soon, not as late.
-        m_library->updateTodo(far, u"Buy seeds for the garden"_s, 0, day(0));
-        QCOMPARE(m_library->todo(far).value(u"state"_s).toString(), u"soon"_s);
-        QCOMPARE(m_library->todo(far).value(u"text"_s).toString(), u"Buy seeds for the garden"_s);
+        m_library->todos()->update(far, u"Buy seeds for the garden"_s, 0, day(0));
+        QCOMPARE(m_library->todos()->todo(far).value(u"state"_s).toString(), u"soon"_s);
+        QCOMPARE(m_library->todos()->todo(far).value(u"text"_s).toString(), u"Buy seeds for the garden"_s);
         // How early a to-do stands out is the user's to say: a month ahead ...
-        m_library->setTodoWarningDays(30);
-        QCOMPARE(m_library->todo(near).value(u"state"_s).toString(), u"soon"_s);
-        m_library->updateTodo(far, u"Buy seeds for the garden"_s, 0, day(30));
-        QCOMPARE(m_library->todo(far).value(u"state"_s).toString(), u"soon"_s);
-        QCOMPARE(m_library->todoCounts().value(u"soon"_s).toInt(), 2);
+        m_library->todos()->setWarningDays(30);
+        QCOMPARE(m_library->todos()->todo(near).value(u"state"_s).toString(), u"soon"_s);
+        m_library->todos()->update(far, u"Buy seeds for the garden"_s, 0, day(30));
+        QCOMPARE(m_library->todos()->todo(far).value(u"state"_s).toString(), u"soon"_s);
+        QCOMPARE(m_library->todos()->counts().value(u"soon"_s).toInt(), 2);
         // ... or only on the day itself. Past its day is past its day either way.
-        m_library->setTodoWarningDays(0);
-        QCOMPARE(m_library->todo(near).value(u"state"_s).toString(), QString());
-        QCOMPARE(m_library->todo(late).value(u"state"_s).toString(), u"overdue"_s);
-        m_library->updateTodo(far, u"Buy seeds for the garden"_s, 0, day(0));
-        QCOMPARE(m_library->todo(far).value(u"state"_s).toString(), u"soon"_s);
-        QCOMPARE(m_library->todoCounts().value(u"soon"_s).toInt(), 1);
-        m_library->setTodoWarningDays(3);
+        m_library->todos()->setWarningDays(0);
+        QCOMPARE(m_library->todos()->todo(near).value(u"state"_s).toString(), QString());
+        QCOMPARE(m_library->todos()->todo(late).value(u"state"_s).toString(), u"overdue"_s);
+        m_library->todos()->update(far, u"Buy seeds for the garden"_s, 0, day(0));
+        QCOMPARE(m_library->todos()->todo(far).value(u"state"_s).toString(), u"soon"_s);
+        QCOMPARE(m_library->todos()->counts().value(u"soon"_s).toInt(), 1);
+        m_library->todos()->setWarningDays(3);
         // A day that is none is no day.
-        m_library->updateTodo(far, u"Buy seeds for the garden"_s, 0, u"some time"_s);
-        QCOMPARE(m_library->todo(far).value(u"due"_s).toString(), QString());
+        m_library->todos()->update(far, u"Buy seeds for the garden"_s, 0, u"some time"_s);
+        QCOMPARE(m_library->todos()->todo(far).value(u"due"_s).toString(), QString());
 
         // Done goes to the end and stands out no more.
-        m_library->setTodoDone(late, true);
-        QCOMPARE(m_library->todo(late).value(u"state"_s).toString(), QString());
+        m_library->todos()->setDone(late, true);
+        QCOMPARE(m_library->todos()->todo(late).value(u"state"_s).toString(), QString());
         QCOMPARE(order().constLast(), late);
-        QCOMPARE(m_library->todoCounts().value(u"done"_s).toInt(), 1);
-        m_library->setTodoDone(late, false);
+        QCOMPARE(m_library->todos()->counts().value(u"done"_s).toInt(), 1);
+        m_library->todos()->setDone(late, false);
         QCOMPARE(order().constFirst(), late);
 
         // A to-do outlives the document it is about, as a line of text.
         m_library->moveToTrash({document});
-        QVERIFY(m_library->todo(late).value(u"documentTrashed"_s).toBool());
+        QVERIFY(m_library->todos()->todo(late).value(u"documentTrashed"_s).toBool());
         m_library->emptyTrash();
         QVERIFY(!Store::document(document).isValid());
-        QCOMPARE(m_library->todo(late).value(u"documentId"_s).toLongLong(), 0);
-        QCOMPARE(m_library->todo(late).value(u"text"_s).toString(), u"Hand in the tax return"_s);
+        QCOMPARE(m_library->todos()->todo(late).value(u"documentId"_s).toLongLong(), 0);
+        QCOMPARE(m_library->todos()->todo(late).value(u"text"_s).toString(), u"Hand in the tax return"_s);
 
         // Taking what is done off the list leaves the rest.
-        m_library->setTodoDone(late, true);
-        m_library->setTodoDone(near, true);
-        QCOMPARE(m_library->removeDoneTodos(), 2);
+        m_library->todos()->setDone(late, true);
+        m_library->todos()->setDone(near, true);
+        QCOMPARE(m_library->todos()->removeDone(), 2);
         QCOMPARE(order(), QList<qint64>({plain, far}));
-        m_library->removeTodo(plain);
-        m_library->removeTodo(far);
-        QVERIFY(m_library->todos().isEmpty());
+        m_library->todos()->remove(plain);
+        m_library->todos()->remove(far);
+        QVERIFY(m_library->todos()->all().isEmpty());
     }
 
     void keepsACalendarOfToDosWithADeadline()
     {
-        const QString path = m_library->todoCalendarFile();
+        const QString path = m_library->todos()->calendarFile();
         QCOMPARE(path, m_data.filePath(u"to-dos.ics"_s));
         const auto calendar = [&] {
-            m_library->flushTodoCalendar();
+            m_library->todos()->flushCalendar();
             return QString::fromUtf8(readFile(path)).remove(u"\r\n "_s);
         };
         const qint64 document = m_library->createDocument(u"Lease"_s, u"txt"_s, u"The flat in the old town.\n"_s);
         const QString documentPath = Store::document(document).url.toLocalFile();
-        const qint64 plain = m_library->addTodo(u"Water the plants"_s);
-        const qint64 rent = m_library->addTodo(u"Pay the rent; café, bakery"_s, document, u"2031-03-01"_s);
-        const qint64 seeds = m_library->addTodo(u"Buy seeds"_s, 0, u"2031-02-14"_s);
+        const qint64 plain = m_library->todos()->add(u"Water the plants"_s);
+        const qint64 rent = m_library->todos()->add(u"Pay the rent; café, bakery"_s, document, u"2031-03-01"_s);
+        const qint64 seeds = m_library->todos()->add(u"Buy seeds"_s, 0, u"2031-02-14"_s);
 
         // Nothing is written unless it is asked for.
-        m_library->flushTodoCalendar();
-        QVERIFY(!m_library->todoCalendarEnabled());
+        m_library->todos()->flushCalendar();
+        QVERIFY(!m_library->todos()->calendarEnabled());
         QVERIFY(!QFileInfo::exists(path));
 
-        QSignalSpy changes(m_library.get(), &Library::todoCalendarChanged);
-        m_library->setTodoCalendarName(u"To-dos, mine"_s);
-        m_library->setTodoCalendarEnabled(true);
-        QVERIFY(m_library->todoCalendarEnabled());
+        QSignalSpy changes(m_library->todos(), &Todos::calendarChanged);
+        m_library->todos()->setCalendarName(u"To-dos, mine"_s);
+        m_library->todos()->setCalendarEnabled(true);
+        QVERIFY(m_library->todos()->calendarEnabled());
         QCOMPARE(changes.count(), 1);
         QString text = calendar();
         QVERIFY(TodoCalendar::isOwn(readFile(path)));
@@ -1918,54 +1918,54 @@ def process(document):
         const QString uid = text.mid(text.indexOf(u"UID:"_s), text.indexOf(u"\r\n"_s, text.indexOf(u"UID:"_s)) - text.indexOf(u"UID:"_s));
 
         // The calendar follows the list: another day, another text, ...
-        m_library->updateTodo(seeds, u"Buy seeds and soil"_s, 0, u"2031-02-20"_s);
+        m_library->todos()->update(seeds, u"Buy seeds and soil"_s, 0, u"2031-02-20"_s);
         text = calendar();
         QVERIFY(text.contains(u"SUMMARY:Buy seeds and soil\r\n"_s));
         QVERIFY(text.contains(u"DUE;VALUE=DATE:20310220\r\n"_s));
         QVERIFY(text.contains(uid));
         // ... a day for what had none, ...
-        m_library->updateTodo(plain, u"Water the plants"_s, 0, u"2031-01-05"_s);
+        m_library->todos()->update(plain, u"Water the plants"_s, 0, u"2031-01-05"_s);
         QCOMPARE(calendar().count(u"BEGIN:VTODO"_s), 3);
         // ... and what is done, or has no day any more, or is deleted, is gone from it.
-        m_library->setTodoDone(rent, true);
+        m_library->todos()->setDone(rent, true);
         text = calendar();
         QCOMPARE(text.count(u"BEGIN:VTODO"_s), 2);
         QVERIFY(!text.contains(u"Pay the rent"_s));
-        m_library->setTodoDone(rent, false);
+        m_library->todos()->setDone(rent, false);
         QCOMPARE(calendar().count(u"BEGIN:VTODO"_s), 3);
-        m_library->updateTodo(plain, u"Water the plants"_s, 0, QString());
+        m_library->todos()->update(plain, u"Water the plants"_s, 0, QString());
         QCOMPARE(calendar().count(u"BEGIN:VTODO"_s), 2);
-        m_library->removeTodo(seeds);
+        m_library->todos()->remove(seeds);
         text = calendar();
         QCOMPARE(text.count(u"BEGIN:VTODO"_s), 1);
         QVERIFY(text.contains(u"Pay the rent"_s));
         // A calendar without to-dos is still a calendar.
-        m_library->removeTodo(rent);
+        m_library->todos()->remove(rent);
         text = calendar();
         QCOMPARE(text.count(u"BEGIN:VTODO"_s), 0);
         QVERIFY(text.endsWith(u"END:VCALENDAR\r\n"_s));
 
         // Turned off, the file goes.
-        m_library->setTodoCalendarEnabled(false);
-        m_library->flushTodoCalendar();
-        QVERIFY(!m_library->todoCalendarEnabled());
+        m_library->todos()->setCalendarEnabled(false);
+        m_library->todos()->flushCalendar();
+        QVERIFY(!m_library->todos()->calendarEnabled());
         QVERIFY(!QFileInfo::exists(path));
 
         // A file of that name that is somebody else's is neither written over nor removed.
         const QByteArray foreign = "BEGIN:VCALENDAR\r\nPRODID:-//Somebody//Else//EN\r\nEND:VCALENDAR\r\n";
         writeFile(path, foreign);
-        const qint64 again = m_library->addTodo(u"Renew the passport"_s, 0, u"2031-05-05"_s);
-        m_library->setTodoCalendarEnabled(true);
-        m_library->flushTodoCalendar();
-        QTRY_VERIFY(!m_library->todoCalendarProblem().isEmpty());
+        const qint64 again = m_library->todos()->add(u"Renew the passport"_s, 0, u"2031-05-05"_s);
+        m_library->todos()->setCalendarEnabled(true);
+        m_library->todos()->flushCalendar();
+        QTRY_VERIFY(!m_library->todos()->calendarProblem().isEmpty());
         QCOMPARE(readFile(path), foreign);
-        m_library->setTodoCalendarEnabled(false);
-        m_library->flushTodoCalendar();
+        m_library->todos()->setCalendarEnabled(false);
+        m_library->todos()->flushCalendar();
         QCOMPARE(readFile(path), foreign);
-        QVERIFY(m_library->todoCalendarProblem().isEmpty());
+        QVERIFY(m_library->todos()->calendarProblem().isEmpty());
         QVERIFY(QFile::remove(path));
-        m_library->removeTodo(again);
-        m_library->removeTodo(plain);
+        m_library->todos()->remove(again);
+        m_library->todos()->remove(plain);
         m_library->moveToTrash({document});
         m_library->emptyTrash();
 

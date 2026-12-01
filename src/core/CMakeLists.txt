@@ -60,6 +60,8 @@ target_sources(indekscore PRIVATE
     task.h
     todocalendar.cpp
     todocalendar.h
+    todos.cpp
+    todos.h
     types.cpp
     types.h
 )

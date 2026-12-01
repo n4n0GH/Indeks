@@ -253,11 +253,11 @@ App::App(QObject *parent)
     connect(m_documents, &DocumentModel::currentChanged, this, &App::updateActions);
     connect(m_library, &Library::changed, this, &App::updateActions);
     connect(m_library, &Library::sourcesChanged, this, &App::updateActions);
-    connect(m_library, &Library::todosChanged, this, &App::updateActions);
+    connect(m_library->todos(), &Todos::changed, this, &App::updateActions);
     updateActions();
 
     // The calendar of to-dos is the open database's, and is called after it.
-    connect(m_library, &Library::todoCalendarChanged, this, &App::syncTodoCalendar);
+    connect(m_library->todos(), &Todos::calendarChanged, this, &App::syncTodoCalendar);
     connect(this, &App::databasesChanged, this, &App::syncTodoCalendar);
     connect(m_systemCalendar, &SystemCalendar::changed, this, &App::syncTodoCalendar);
     syncTodoCalendar();
@@ -476,7 +476,7 @@ void App::setupActions()
     addRequest(u"new_todo"_s, i18nc("@action", "New To-Do…"), u"task-new"_s);
     addRequest(u"doc_todo"_s, i18nc("@action", "Create To-Do for Document…"), u"task-new"_s);
     addAction(u"todos_clear_done"_s, i18nc("@action", "Remove Completed To-Dos"), u"edit-clear-history"_s, {}, [this] {
-        const int removed = m_library->removeDoneTodos();
+        const int removed = m_library->todos()->removeDone();
         Q_EMIT passiveMessage(i18ncp("@info", "%1 completed to-do was removed.", "%1 completed to-dos were removed.", removed));
     });
     // The to-dos that have a deadline as a calendar, for calendar programs to show.
@@ -485,17 +485,17 @@ void App::setupActions()
     });
     addToggle(u"todos_calendar_system"_s, i18nc("@action", "Show the Calendar of To-Dos in the System Calendar"), u"view-calendar"_s, {}, false, [this](bool checked) {
         // Marking the command says how things are (syncTodoCalendar()) and comes by here too.
-        if (checked == m_systemCalendar->isShown() || m_systemCalendar->isBusy() || !m_library->todoCalendarEnabled()) {
+        if (checked == m_systemCalendar->isShown() || m_systemCalendar->isBusy() || !m_library->todos()->calendarEnabled()) {
             return;
         }
         if (checked) {
             m_systemCalendar->add();
         } else {
-            m_systemCalendar->remove(m_library->todoCalendarFile());
+            m_systemCalendar->remove(m_library->todos()->calendarFile());
         }
     });
     addAction(u"todos_calendar_file"_s, i18nc("@action", "Show the Calendar File of To-Dos in File Manager"), u"system-file-manager"_s, {}, [this] {
-        KIO::highlightInFileManager({QUrl::fromLocalFile(m_library->todoCalendarFile())});
+        KIO::highlightInFileManager({QUrl::fromLocalFile(m_library->todos()->calendarFile())});
     });
     // The order of the sections of the database view; what dragging a heading does.
     addAction(u"sidebar_section_up"_s, i18nc("@action", "Move Section of the Selected Sidebar Entry Up"), u"go-up"_s, {}, [this] {
@@ -866,7 +866,7 @@ void App::updateActions()
     enable(u"doc_similar_roughly"_s, comparable);
     enable(u"doc_link_selected"_s, ids.size() >= 2 && !inTrash);
     enable(u"doc_todo"_s, single);
-    enable(u"todos_clear_done"_s, m_library->todoCounts().value(u"done"_s).toInt() > 0);
+    enable(u"todos_clear_done"_s, m_library->todos()->counts().value(u"done"_s).toInt() > 0);
     m_editMode = drawable ? EditMode::Draw : textual ? EditMode::Text : EditMode::None;
     if (QAction *edit = action(u"doc_edit"_s)) {
         edit->setEnabled(m_editMode != EditMode::None);
@@ -1198,17 +1198,17 @@ void App::syncPreviewChoice()
 
 bool App::todoCalendar() const
 {
-    return m_library->todoCalendarEnabled();
+    return m_library->todos()->calendarEnabled();
 }
 
 QString App::todoCalendarFile() const
 {
-    return m_library->todoCalendarFile();
+    return m_library->todos()->calendarFile();
 }
 
 QString App::todoCalendarProblem() const
 {
-    return m_library->todoCalendarProblem();
+    return m_library->todos()->calendarProblem();
 }
 
 QString App::todoCalendarName() const
@@ -1218,32 +1218,32 @@ QString App::todoCalendarName() const
 
 void App::setTodoCalendar(bool keep)
 {
-    if (keep == m_library->todoCalendarEnabled() || m_calendarTurningOff) {
+    if (keep == m_library->todos()->calendarEnabled() || m_calendarTurningOff) {
         return;
     }
     if (keep) {
-        m_library->setTodoCalendarEnabled(true);
+        m_library->todos()->setCalendarEnabled(true);
         if (m_systemCalendar->isAvailable()) {
             // The file is to be there when the system calendar is pointed at it.
-            m_library->flushTodoCalendar();
+            m_library->todos()->flushCalendar();
             m_systemCalendar->add();
         }
         return;
     }
     // Out of the system calendar first, while the file is still there to be found by.
     m_calendarTurningOff = true;
-    m_systemCalendar->remove(m_library->todoCalendarFile(), [this] {
+    m_systemCalendar->remove(m_library->todos()->calendarFile(), [this] {
         m_calendarTurningOff = false;
-        m_library->setTodoCalendarEnabled(false);
+        m_library->todos()->setCalendarEnabled(false);
     });
 }
 
 void App::syncTodoCalendar()
 {
-    const bool kept = m_library->todoCalendarEnabled();
+    const bool kept = m_library->todos()->calendarEnabled();
     const QString name = todoCalendarName();
-    m_library->setTodoCalendarName(name);
-    m_systemCalendar->setCalendar(kept ? m_library->todoCalendarFile() : QString(), name);
+    m_library->todos()->setCalendarName(name);
+    m_systemCalendar->setCalendar(kept ? m_library->todos()->calendarFile() : QString(), name);
     if (QAction *keep = action(u"todos_calendar"_s)) {
         keep->setChecked(kept && !m_calendarTurningOff);
     }
@@ -1669,7 +1669,7 @@ void App::applySettings()
     options.maxContentSizeMb = config->maxContentSizeMb();
     options.maxRemoteSizeMb = config->maxRemoteSizeMb();
     m_library->setOptions(options);
-    m_library->setTodoWarningDays(config->todoWarningDays());
+    m_library->todos()->setWarningDays(config->todoWarningDays());
     config->save();
 }
 

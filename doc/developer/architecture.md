@@ -21,6 +21,7 @@ does the work. It is built as three programs and one library.
         ├── Ocr ........................ tesseract processes
         ├── Office ..................... LibreOffice, for PDF renditions
         ├── Rules ...................... filters and actions
+        ├── Todos ...................... the to-do list and its calendar file
         └── ScriptHost (thread) ........ python3 in a sandbox
 ```
 
@@ -38,7 +39,7 @@ does the work. It is built as three programs and one library.
 
 | Class or namespace | File | Role |
 | --- | --- | --- |
-| `Library` | `library.*` | The interface of the core. Everything the application does to documents goes through it, and it says what changed with signals (`changed`, `documentChanged`, `todosChanged`, …). Lives in the main thread. |
+| `Library` | `library.*` | The interface of the core. Everything the application does to documents goes through it, and it says what changed with signals (`changed`, `documentChanged`, …). Lives in the main thread. What is a subject of its own is a class of its own that `Library` owns and hands out: `Library::todos()`. |
 | `Database` | `database.*` | Opens the SQLite file, one connection per thread, and brings older databases up to the current schema (`SchemaVersion`). Tells an index of Indeks from another file of its name (`inspectFile()`, `ApplicationId`). |
 | `Store` | `store.*` | Reading and writing of documents and what belongs to them, as plain functions on the current thread's connection. |
 | `SearchQuery` | `searchquery.*` | Compiles the search language into an SQL condition and an FTS5 expression. |
@@ -58,6 +59,7 @@ does the work. It is built as three programs and one library.
 | `ScriptHost` | `scripthost.*` | Runs scripts: a thread that talks to `python3` in a sandbox, in lines of JSON. `scriptbridge.py` is the other end, compiled into the library. |
 | `DatabaseFolder` | `databasefolder.*` | A database as a folder: whether it can be reached, whether it holds an index of Indeks, something else of that name or nothing at all, whether another computer has it open. |
 | `Maintenance` | `maintenance.*` | Gives space back to the file system after documents were removed. |
+| `Todos` | `todos.*` | The to-do list and the keeping of its calendar file: `App.library.todos` in QML. It knows documents only by their number; `Library` tells it when documents or the database change, and hears from it when a to-do lets go of a document (`documentReleased()`). |
 | `TodoCalendar` | `todocalendar.*` | The to-dos that have a deadline as a calendar file (iCalendar), and writing it. See *To-dos in the calendar* below. |
 | `Paths` | `paths.*` | Where things are: database folder, cache. Honours `INDEKS_DATA_DIR`. |
 
@@ -497,13 +499,13 @@ The to-dos that are open and have a deadline can be shown by calendar programs. 
 two halves to it, and the first works without the second.
 
 **The file.** `TodoCalendar::render()` makes an iCalendar file of the to-dos, one `VTODO`
-each, due on its day (`DUE;VALUE=DATE`). `Library` writes it as `to-dos.ics` into the folder
-of the database (`todoCalendarFile()`), if that is turned on for the database
-(`todoCalendarEnabled()`: the value `todo-calendar` in `meta`).
+each, due on its day (`DUE;VALUE=DATE`). `Todos` writes it as `to-dos.ics` into the folder
+of the database (`calendarFile()`), if that is turned on for the database
+(`calendarEnabled()`: the value `todo-calendar` in `meta`).
 
-- The file is put together anew from the list whenever `todosChanged` or `changed` says
-  that something may be different (`scheduleTodoCalendar()`, once for all that comes within
-  400 ms), and written only if it is not what was written last. A to-do that is done is
+- The file is put together anew from the list whenever `Todos::changed` or
+  `Library::changed` says that something may be different (`scheduleCalendar()`, once for
+  all that comes within 400 ms), and written only if it is not what was written last. A to-do that is done is
   simply no longer in it: nothing is ever taken out of a file.
 - The same to-dos make the same bytes. `DTSTAMP` is when the to-do was made, not when the
   file was written. A calendar program that reads the file again therefore finds nothing
@@ -511,8 +513,8 @@ of the database (`todoCalendarFile()`), if that is turned on for the database
 - A to-do is known to the calendar programs by its `UID`: its number and a random name of
   the database (`todo-calendar-id` in `meta`), so that two databases never have the same
   one in the same calendar program.
-- The write is done in a pool thread of `Library` (`m_calendarPool`, one at a time), since
-  the folder may be on a server. `flushTodoCalendar()` waits for it: before a database is
+- The write is done in a pool thread of `Todos` (`m_calendarPool`, one at a time), since
+  the folder may be on a server. `flushCalendar()` waits for it: before a database is
   closed, and when Indeks is, so that a to-do ticked off in the last moment is not left in
   the calendar.
 - A file of that name that Indeks did not write (`TodoCalendar::isOwn()`, by its `PRODID`)

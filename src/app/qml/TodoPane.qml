@@ -22,7 +22,7 @@ QQC2.Pane {
     signal editRequested(real id)
 
     function reload(): void {
-        const list = App.library.todos();
+        const list = App.library.todos.all();
         // The index changes all the time while files are read; the list is only built anew
         // when it differs, so that it stays where it was scrolled to.
         const text = JSON.stringify(list);
@@ -39,10 +39,13 @@ QQC2.Pane {
     Component.onCompleted: reload()
 
     Connections {
-        target: App.library
-        function onTodosChanged(): void {
+        target: App.library.todos
+        function onChanged(): void {
             root.reload();
         }
+    }
+    Connections {
+        target: App.library
         // A document a to-do is about was renamed, or went.
         function onChanged(): void {
             root.reload();
@@ -178,7 +181,7 @@ QQC2.Pane {
                                 // In the middle of the line, whether or not a day stands below the text.
                                 Layout.alignment: Qt.AlignVCenter
                                 checked: row.modelData.done
-                                onToggled: App.library.setTodoDone(row.modelData.id, checked)
+                                onToggled: App.library.todos.setDone(row.modelData.id, checked)
 
                                 Accessible.name: i18nc("@option:check", "Done")
                                 QQC2.ToolTip.text: checked ? i18nc("@info:tooltip", "Done. Click to open it again.") : i18nc("@info:tooltip", "Mark as done")
@@ -264,7 +267,7 @@ QQC2.Pane {
                             QQC2.MenuItem {
                                 text: row.modelData.done ? i18nc("@action:inmenu", "Open Again") : i18nc("@action:inmenu", "Mark as Done")
                                 icon.name: row.modelData.done ? "edit-undo" : "task-complete"
-                                onTriggered: App.library.setTodoDone(row.modelData.id, !row.modelData.done)
+                                onTriggered: App.library.todos.setDone(row.modelData.id, !row.modelData.done)
                             }
                             QQC2.MenuItem {
                                 text: i18nc("@action:inmenu", "Change…")
@@ -275,7 +278,7 @@ QQC2.Pane {
                             QQC2.MenuItem {
                                 text: i18nc("@action:inmenu", "Delete")
                                 icon.name: "edit-delete"
-                                onTriggered: App.library.removeTodo(row.modelData.id)
+                                onTriggered: App.library.todos.remove(row.modelData.id)
                             }
                         }
                     }

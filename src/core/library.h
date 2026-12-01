@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ocr.h"
+#include "todos.h"
 #include "types.h"
 
 #include <QHash>
@@ -44,6 +45,7 @@ class Library : public QObject
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(QString statusDetail READ statusDetail NOTIFY statusChanged)
     Q_PROPERTY(double progress READ progress NOTIFY statusChanged)
+    Q_PROPERTY(Indeks::Todos *todos READ todos CONSTANT)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable CONSTANT)
     /** Whether a page that stands the wrong way round can be told; see Ocr::canTellOrientation(). */
     Q_PROPERTY(bool ocrOrientationAvailable READ ocrOrientationAvailable CONSTANT)
@@ -383,54 +385,14 @@ public:
     /** Has every view show the standard columns again. */
     Q_INVOKABLE void clearAllViewColumns();
 
-    // To-dos -----------------------------------------------------------------------------------
     /**
-     * The user's list of things to do, those that are still open first and of them the ones
-     * that are due soonest. Each has: id, text, done, due (2026-11-30, or empty), dueText,
-     * state ("overdue", "soon" or empty), and, if it is about a document, documentId,
-     * documentName, documentIcon and documentTrashed.
+     * The user's list of things to do and its calendar file, which is a subject of its own
+     * and has a class of its own: `App.library.todos` in QML.
      */
-    Q_INVOKABLE QVariantList todos() const;
-    /**
-     * From how many days before its day a to-do counts as due soon. With none, only what is
-     * due today does.
-     */
-    static constexpr int MaxTodoWarningDays = 365;
-    int todoWarningDays() const
+    Todos *todos() const
     {
-        return m_todoWarningDays;
+        return m_todos;
     }
-    void setTodoWarningDays(int days);
-    /** How many are "open", how many of those are due "soon" or "overdue", and how many "done". */
-    Q_INVOKABLE QVariantMap todoCounts() const;
-    Q_INVOKABLE QVariantMap todo(qint64 id) const;
-    /** @p due as 2026-11-30, or empty for something that has no day. */
-    Q_INVOKABLE qint64 addTodo(const QString &text, qint64 documentId = 0, const QString &due = QString());
-    Q_INVOKABLE void updateTodo(qint64 id, const QString &text, qint64 documentId, const QString &due);
-    Q_INVOKABLE void setTodoDone(qint64 id, bool done);
-    Q_INVOKABLE void removeTodo(qint64 id);
-    /** Takes what is done off the list; returns how many that were. */
-    Q_INVOKABLE int removeDoneTodos();
-    /**
-     * Whether the to-dos of this database that are open and have a deadline are kept as a
-     * calendar file in its folder, for calendar programs to show (see TodoCalendar). The file
-     * follows the list: a to-do that is done, or lost its day, is no longer in it. This is
-     * set for each database, in the database, so that whoever opens it keeps the file up.
-     * Turning it off removes the file.
-     */
-    Q_INVOKABLE bool todoCalendarEnabled() const;
-    Q_INVOKABLE void setTodoCalendarEnabled(bool enabled);
-    /** Where that file is, whether it is kept or not. */
-    Q_INVOKABLE QString todoCalendarFile() const;
-    /** Why the file could not be written the last time; empty if it could. */
-    Q_INVOKABLE QString todoCalendarProblem() const
-    {
-        return m_calendarProblem;
-    }
-    /** What calendar programs are to call the calendar. */
-    void setTodoCalendarName(const QString &name);
-    /** Writes the calendar now, if there is something to write, and waits until it is there. */
-    void flushTodoCalendar();
 
     /**
      * Where the words stand that were recognised on the pages of a scan (a picture is one
@@ -488,11 +450,8 @@ Q_SIGNALS:
     void documentChanged(qint64 id);
     void documentCreated(qint64 id);
     void sourcesChanged();
-    void todosChanged();
     /** Where the words of a scan stand was found out, or found out anew. */
     void recognizedLayoutChanged(qint64 id);
-    /** Whether the calendar of to-dos is kept, where, or what is wrong with it. */
-    void todoCalendarChanged();
     void viewColumnsChanged();
     void busyChanged();
     void databaseSizeChanged();
@@ -533,9 +492,6 @@ private:
     void tidyIfDue();
     void touch();
     void touchDocument(qint64 id);
-    /** Has the calendar of to-dos written shortly, once for all that changes until then. */
-    void scheduleTodoCalendar();
-    void writeTodoCalendar();
     void watchSource(const Source &source);
     void unwatchSource(const Source &source);
     void onPathChanged(const QString &path, bool created);
@@ -551,6 +507,7 @@ private:
     Indexer *m_indexer = nullptr;
     RemoteScanner *m_remote = nullptr;
     ScriptHost *m_scripts = nullptr;
+    Todos *m_todos = nullptr;
     KDirWatch *m_watch = nullptr;
     KDirWatch *m_scriptWatch = nullptr;
     QString m_watchedScripts; ///< the folder of scripts that is being watched
@@ -558,7 +515,6 @@ private:
     QVariantList m_scriptReports;
     QHash<quint64, QString> m_ruleRuns; ///< rules applied by hand that are still at it, by request
     IndexOptions m_options;
-    int m_todoWarningDays = 3;
     QTimer m_changeTimer;
     QTimer m_watchTimer;
     QTimer m_availabilityTimer;
@@ -591,15 +547,6 @@ private:
     bool m_started = false;
     bool m_rescanOnStart = false;
     bool m_databaseLost = false;
-
-    // The calendar of to-dos is written away from the user interface, one write after the
-    // other: the folder of a database may be on a server that takes its time.
-    QThreadPool m_calendarPool;
-    QTimer m_calendarTimer;
-    QString m_calendarName;
-    QString m_calendarProblem;
-    QString m_calendarPath; ///< where m_calendarWritten was sent to
-    QByteArray m_calendarWritten; ///< what was last sent there: the same again is not written
 };
 
 /** Converts ids coming from QML. */

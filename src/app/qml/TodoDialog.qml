@@ -45,7 +45,7 @@ Kirigami.Dialog {
     }
 
     function edit(id: real): void {
-        const todo = App.library.todo(id);
+        const todo = App.library.todos.todo(id);
         if (todo.id === undefined) {
             return;
         }
@@ -63,8 +63,8 @@ Kirigami.Dialog {
             return;
         }
         if (todoId > 0) {
-            App.library.updateTodo(todoId, textField.text, documentId, due);
-        } else if (App.library.addTodo(textField.text, documentId, due) > 0) {
+            App.library.todos.update(todoId, textField.text, documentId, due);
+        } else if (App.library.todos.add(textField.text, documentId, due) > 0) {
             added();
         }
         close();

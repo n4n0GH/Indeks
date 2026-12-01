@@ -161,7 +161,9 @@ env HOME=$T/home XDG_DATA_HOME=$T/home/.local/share XDG_CONFIG_HOME=$T/home/.con
 
 ## Adding a feature: a checklist
 
-1. The work itself goes into `src/core`, behind `Library`, with a test in `librarytest`.
+1. The work itself goes into `src/core`, behind `Library`, with a test in `librarytest`. A
+   subject of its own gets a class of its own that `Library` owns, as the to-dos have
+   (`Todos`), instead of more functions in `Library`.
 2. An action in `App::setupActions()`; its state in `App::updateActions()`.
 3. The interface in `src/app/qml`.
 4. If the database changes: see [database.md](database.md).
