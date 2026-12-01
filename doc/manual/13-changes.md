@@ -14,6 +14,9 @@ chapters before this one always describe the version named on the cover.
   in the file manager of your system; on *Local Storage*, the folder in which the database
   keeps the documents stored in Indeks. In the command bar it is *Show Selected Location in
   File Manager*.
+- **The Preview button keeps its icon:** The button in the toolbar has the same icon
+  whether the preview is below the list, beside it or not there, and *No Preview* in its
+  menu is marked with a cross.
 
 ## Version 0.9.0
 

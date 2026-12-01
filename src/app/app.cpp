@@ -726,7 +726,7 @@ void App::setupActions()
         }
         syncPreviewChoice();
     };
-    addAction(u"preview_none"_s, i18nc("@action", "No Preview"), u"view-preview"_s, {}, [choosePreview] {
+    addAction(u"preview_none"_s, i18nc("@action", "No Preview"), u"window-close-symbolic"_s, {}, [choosePreview] {
         choosePreview(false, false);
     })->setCheckable(true);
     addAction(u"preview_below"_s, i18nc("@action", "Preview Below Documents"), u"view-split-top-bottom"_s, {}, [choosePreview] {

@@ -219,7 +219,8 @@ offer three choices:
 - **Preview Beside Documents:** The preview stands to the right of the list, which suits a
   wide screen: the list keeps its full height, and a page is shown larger.
 
-The icon of the button shows which one holds. Indeks remembers the choice.
+The menu marks the one that holds. The button keeps its icon whichever it is. Indeks
+remembers the choice.
 
 - Beside the list the preview takes half of the room until you drag the border.
 - The list is narrower then. If its columns no longer fit, some are left out; see *List of

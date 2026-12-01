@@ -215,13 +215,14 @@ QQC2.ToolBar {
                 ]
             }
             // Whether there is a preview, and where: one choice of three, in a menu like
-            // those of Add and New. The icon of the button shows which one holds.
+            // those of Add and New. The button has the one icon whatever holds, so that it is
+            // known for what it is; the menu marks the choice.
             Kirigami.Action {
                 id: previewMenu
 
                 text: i18nc("@action:intoolbar", "Preview")
                 tooltip: i18nc("@info:tooltip", "Whether the selected document is shown, and where")
-                icon.name: !Config.previewVisible ? "view-preview" : Config.previewBeside ? "view-split-left-right" : "view-split-top-bottom"
+                icon.name: "view-preview"
                 children: [root.actions.previewNone, root.actions.previewBelow, root.actions.previewBesideDocuments]
             }
             Kirigami.Action {
