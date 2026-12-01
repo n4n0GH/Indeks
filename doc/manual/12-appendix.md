@@ -162,6 +162,10 @@ Every command is in the command bar. This list says what each one does.
 - **Edit Selected Sidebar Entry…**, **Delete Selected Sidebar Entry…:** Change or remove the
   selected group, tag, smart search or location.
 - **Put New Files of the Selected Location into the Inbox:** Switches that for the location.
+- **Show Selected Location in File Manager:** Opens the folder of the location that is
+  selected in the sidebar in the file manager; on *Local Storage*, the folder of the
+  database that holds the documents stored in Indeks. *Show in File Manager* in the context
+  menu of a location.
 - **Save Search…:** Keeps the current search in the sidebar, as a smart search.
 - **New Smart Search…:** Opens the dialog for a smart search with nothing in it yet.
 

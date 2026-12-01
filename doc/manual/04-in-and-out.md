@@ -26,6 +26,12 @@ removed files are noticed within moments. When Indeks starts, it looks through a
 for changes; this can be switched off under *Settings → Indexing*. *Update Index* (`F5`)
 does it on request, and the context menu of a location has *Update Now* for that one.
 
+**Looking into a location.** *Show in File Manager*, in the context menu of a location,
+opens its folder in the file manager of your system, a folder on a server as well. On
+*Local Storage* it opens the folder in which the open database keeps the documents that are
+stored in Indeks. For a folder that cannot be reached at the moment, an unplugged drive for
+instance, Indeks says so.
+
 **Moved and renamed files.** A file that is moved or renamed inside the indexed locations
 keeps its document, with all tags and notes.
 

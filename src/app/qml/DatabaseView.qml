@@ -298,6 +298,12 @@ QQC2.Pane {
             onTriggered: App.library.rescanSource(App.sidebar.currentId)
         }
         QQC2.MenuItem {
+            action: root.actions.showLocation
+            text: i18nc("@action:inmenu", "Show in File Manager")
+            visible: enabled
+            height: visible ? implicitHeight : 0
+        }
+        QQC2.MenuItem {
             id: inboxItem
 
             // What turns up in the location from now on waits in the inbox to be filed.

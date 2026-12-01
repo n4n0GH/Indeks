@@ -8,6 +8,13 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
+## Since version 0.9.0
+
+- **Show in File Manager** for locations: The context menu of a location opens its folder
+  in the file manager of your system; on *Local Storage*, the folder in which the database
+  keeps the documents stored in Indeks. In the command bar it is *Show Selected Location in
+  File Manager*.
+
 ## Version 0.9.0
 
 - **Smart searches:** *Smart Groups* and *Saved Searches* are one section of the sidebar

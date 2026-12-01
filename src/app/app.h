@@ -318,6 +318,11 @@ public:
     Q_INVOKABLE void runScript(const QString &file);
     /** Shows the folder the scripts are kept in, in the file manager. */
     Q_INVOKABLE void openScriptsFolder();
+    /**
+     * Opens the folder of the location that is selected in the sidebar in the file manager;
+     * for what is stored in Indeks, the folder of the database those files are in.
+     */
+    void showLocation();
 
 Q_SIGNALS:
     /** The user chose an icon in the dialog chooseIcon() showed: its name in the icon theme. */

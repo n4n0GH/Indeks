@@ -68,8 +68,8 @@ database was opened they appear a moment after the entries.
   folder, and the indexed folders and servers. A location that cannot be reached is marked.
 
 **Context menus.** A right-click on an entry offers what can be done with it: *Edit…*,
-*Delete…*, *New Subgroup…*, *New Smart Search…*, *Update Now*, *Empty Trash…*, *Save
-Search…*. A right-click on a section title offers to make a new entry of that kind.
+*Delete…*, *New Subgroup…*, *New Smart Search…*, *Update Now*, *Show in File Manager*,
+*Empty Trash…*, *Save Search…*. A right-click on a section title offers to make a new entry of that kind.
 
 **Dropping.** Documents dragged from the list can be dropped onto a group, a tag, the inbox
 or the trash.

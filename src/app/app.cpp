@@ -538,6 +538,9 @@ void App::setupActions()
         });
         mainCollection()->addAction(u"source_inbox"_s, sourceInbox);
     }
+    addAction(u"source_show"_s, i18nc("@action", "Show Selected Location in File Manager"), u"system-file-manager"_s, {}, [this] {
+        showLocation();
+    });
     addAction(u"apply_rule"_s, i18nc("@action", "Apply Selected Rule"), u"media-playback-start"_s, {}, [this] {
         const int affected = m_library->applyRule(m_currentRule);
         // A rule that runs scripts takes its time in the background, where the activity
@@ -933,6 +936,7 @@ void App::updateActions()
                             : onScripts ? i18nc("@action", "Move Script to Trash…")
                                         : i18nc("@action", "Delete Selected Rule or Script…"));
     }
+    enable(u"source_show"_s, !automation && (kind == "source"_L1 || m_sidebar->currentKey() == "place:local"_L1));
     if (QAction *inbox = action(u"source_inbox"_s)) {
         inbox->setEnabled(kind == "source"_L1);
         inbox->setChecked(kind == "source"_L1 && m_library->sourceUsesInbox(m_sidebar->currentId()));
@@ -1018,6 +1022,43 @@ void App::openScriptsFolder()
     const QString dir = m_library->scriptsDir();
     QDir().mkpath(dir);
     auto job = new KIO::OpenUrlJob(QUrl::fromLocalFile(dir), u"inode/directory"_s);
+    connect(job, &KJob::result, this, [this, job] {
+        if (job->error()) {
+            Q_EMIT passiveMessage(job->errorString());
+        }
+    });
+    job->start();
+}
+
+void App::showLocation()
+{
+    // Of a location its folder, here or on a server; of what is stored in Indeks the folder
+    // of the database that holds those files.
+    QUrl folder;
+    if (m_sidebar->currentKey() == "place:local"_L1) {
+        // Not made here if it is not there: the folder of a database on a share that is not
+        // mounted is never made on demand (Paths::setDatabaseDir()).
+        folder = QUrl::fromLocalFile(Paths::filesDir());
+    } else if (m_sidebar->currentKind() == "source"_L1) {
+        const QVariantList sources = m_library->sources(false);
+        for (const QVariant &entry : sources) {
+            const QVariantMap source = entry.toMap();
+            if (source.value(u"id"_s).toLongLong() == m_sidebar->currentId()) {
+                folder = source.value(u"url"_s).toUrl();
+                break;
+            }
+        }
+    }
+    if (!folder.isValid()) {
+        return;
+    }
+    // A folder of this computer that is not there, as on a drive that is unplugged, is said
+    // here: the file manager would only say that it cannot show it.
+    if (folder.isLocalFile() && !QFileInfo(folder.toLocalFile()).isDir()) {
+        Q_EMIT passiveMessage(i18nc("@info", "The folder “%1” cannot be reached at the moment.", folder.toLocalFile()));
+        return;
+    }
+    auto job = new KIO::OpenUrlJob(folder, u"inode/directory"_s);
     connect(job, &KJob::result, this, [this, job] {
         if (job->error()) {
             Q_EMIT passiveMessage(job->errorString());

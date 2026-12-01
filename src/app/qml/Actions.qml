@@ -61,6 +61,7 @@ Item {
     readonly property Kirigami.Action newGroup: Wrapped { name: "new_group" }
     readonly property Kirigami.Action newTag: Wrapped { name: "new_tag" }
     readonly property Kirigami.Action newSmartSearch: Wrapped { name: "new_smart_search" }
+    readonly property Kirigami.Action showLocation: Wrapped { name: "source_show" }
     readonly property Kirigami.Action saveSearch: Wrapped {
         name: "save_search"
         // In the toolbar by its icon alone, like the others that belong to the search field
