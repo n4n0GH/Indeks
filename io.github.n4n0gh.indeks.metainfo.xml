@@ -36,6 +36,18 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.0" date="2026-12-01">
+      <description>
+        <p>Smart searches, and pages that can be turned by hand.</p>
+        <ul>
+          <li>Smart Groups and Saved Searches are one section of the sidebar, Smart Searches; what the smart groups were can be renamed, changed and deleted like the searches you save</li>
+          <li>A smart search has an icon, chosen from the icons of your icon theme</li>
+          <li>New Smart Search, in the menu of a right-click on the section and on any smart search, makes one from nothing</li>
+          <li>Turn Page Clockwise and Turn Page Counterclockwise turn a page of a PDF or a picture by hand; the file stays as it is</li>
+          <li>The thumbnail of a document is turned as its first page is shown</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-01">
       <description>
         <p>Scans that were put in the wrong way round are read and shown upright.</p>

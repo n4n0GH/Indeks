@@ -8,7 +8,7 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
-## Since version 0.8.0
+## Version 0.9.0
 
 - **Smart searches:** *Smart Groups* and *Saved Searches* are one section of the sidebar
   now, *Smart Searches*. What the smart groups were, *Added Today* to *Duplicates*, are
