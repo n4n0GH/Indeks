@@ -47,7 +47,7 @@ yours to say; see *Arranging the panels* below.
 ### The Database tab
 
 This tab chooses what the list shows. Its sections can be folded with the arrow before
-their title, and put into another order: drag a section by its title, *Smart Groups* or
+their title, and put into another order: drag a section by its title, *Smart Searches* or
 *Tags* for instance, to where it is to stand; a line shows where that is. The places at the
 top, from *Inbox* to *Trash*, stay where they are. The numbers on the right count the documents in each entry. They are worked
 out in the background: in a large database they follow a change a moment later, and after a
@@ -57,17 +57,19 @@ database was opened they appear a moment after the entries.
 - **All Documents:** Everything in the open database.
 - **Pinned:** Documents you pinned.
 - **Trash:** Documents you removed, and documents whose file went away.
-- **Smart Groups:** *Added Today*, *Added This Week*, *Not in a Group*, *Untagged*,
-  *Annotated* and *Duplicates*. *Missing Files* appears when there are any.
-- **Saved Searches:** Searches you saved. See *Finding*.
+- **Smart Searches:** Searches with a name and an icon, which always list what matches at
+  the moment. A database starts out with *Added Today*, *Added This Week*, *Not in a Group*,
+  *Untagged*, *Annotated* and *Duplicates*; they are yours to change and to delete, and the
+  searches you save stand beside them. *Missing Files* appears here when there are any. See
+  *Finding → Smart searches*.
 - **Groups:** Your groups, with groups inside groups indented.
 - **Tags:** Your tags.
 - **Locations:** *Local Storage*, which lists the documents that are stored in Indeks' own
   folder, and the indexed folders and servers. A location that cannot be reached is marked.
 
 **Context menus.** A right-click on an entry offers what can be done with it: *Edit…*,
-*Delete…*, *New Subgroup…*, *Update Now*, *Empty Trash…*, *Save Search…*. A right-click on a
-section title offers to make a new entry of that kind.
+*Delete…*, *New Subgroup…*, *New Smart Search…*, *Update Now*, *Empty Trash…*, *Save
+Search…*. A right-click on a section title offers to make a new entry of that kind.
 
 **Dropping.** Documents dragged from the list can be dropped onto a group, a tag, the inbox
 or the trash.
@@ -165,7 +167,7 @@ to say what the list shows beside the name: *Type*, *Tags*, *Groups*, *From*, *L
 - **Row height:** *Compact*, *Normal* or *Tall*.
 
 **Every view has its own columns.** The inbox can show other columns than a group, a tag or a
-saved search. The menu names the view it is for.
+smart search. The menu names the view it is for.
 
 - A view you have not chosen columns for shows the standard ones.
 - Ticking or moving a column changes the view you are looking at, and no other.

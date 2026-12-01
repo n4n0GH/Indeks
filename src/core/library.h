@@ -46,6 +46,8 @@ class Library : public QObject
     Q_PROPERTY(QString statusDetail READ statusDetail NOTIFY statusChanged)
     Q_PROPERTY(double progress READ progress NOTIFY statusChanged)
     Q_PROPERTY(Indeks::Todos *todos READ todos CONSTANT)
+    /** The icon of a smart search that was given none. */
+    Q_PROPERTY(QString defaultSearchIcon READ defaultSearchIcon CONSTANT)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable CONSTANT)
     /** Whether a page that stands the wrong way round can be told; see Ocr::canTellOrientation(). */
     Q_PROPERTY(bool ocrOrientationAvailable READ ocrOrientationAvailable CONSTANT)
@@ -283,21 +285,30 @@ public:
     Q_INVOKABLE int linkDocuments(const QVariantList &ids);
     Q_INVOKABLE void unlinkDocuments(qint64 id, qint64 otherId);
 
-    // Saved searches
-    Q_INVOKABLE QVariantList savedSearches() const;
-    /** Creates the search if @p id is 0. */
+    // Smart searches -----------------------------------------------------------------------------
+    /**
+     * The searches that have an entry in the sidebar, by name: what used to be the saved
+     * searches and, built in, the smart groups. Each has: id, name, query, and icon, the name
+     * of an icon of the icon theme. A database starts out with a few (seedSmartSearches()),
+     * which are searches like any other: the user changes and deletes them.
+     */
+    Q_INVOKABLE QVariantList smartSearches() const;
     /**
      * Stores a search under @p name; @p id 0 for a new one. @p filters is what the query was
      * put together from in the editor (see FilterStack in the application), kept so that
-     * the search can be changed the way it was made. Returns the id, 0 if nothing was stored.
+     * the search can be changed the way it was made. @p icon is the name of the icon it has
+     * in the sidebar; empty for the one every search has that was given none. Returns the
+     * id, 0 if nothing was stored.
      */
-    Q_INVOKABLE qint64 saveSearch(qint64 id, const QString &name, const QString &query, const QVariantList &filters = {});
+    Q_INVOKABLE qint64 saveSearch(qint64 id, const QString &name, const QString &query, const QVariantList &filters = {}, const QString &icon = {});
     /**
-     * The filters a saved search was put together from. Empty if there are none, or if its
-     * query has been changed since by something that does not know of them.
+     * The filters a search was put together from. Empty if there are none, or if its
+     * query was changed since without them.
      */
-    Q_INVOKABLE QVariantList savedSearchFilters(qint64 id) const;
+    Q_INVOKABLE QVariantList searchFilters(qint64 id) const;
     Q_INVOKABLE void deleteSearch(qint64 id);
+    /** The icon of a search that was given none. */
+    static QString defaultSearchIcon();
 
     // Rules
     Q_INVOKABLE QVariantList rules() const;
@@ -505,6 +516,11 @@ private:
     void tidyIfDue();
     void touch();
     void touchDocument(qint64 id);
+    /**
+     * Gives a database the searches every database starts out with, once: what is deleted
+     * of them stays deleted.
+     */
+    void seedSmartSearches();
     void watchSource(const Source &source);
     void unwatchSource(const Source &source);
     void onPathChanged(const QString &path, bool created);

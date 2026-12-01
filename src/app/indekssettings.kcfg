@@ -93,7 +93,7 @@
         </entry>
         <entry name="sidebarSections" type="StringList">
             <label>The sections of the database view that have a heading, in the order they are listed in. See SidebarModel::sectionOrder.</label>
-            <default>smart,searches,groups,tags,sources</default>
+            <default>searches,groups,tags,sources</default>
         </entry>
         <entry name="panelLeftTop" type="StringList">
             <label>The views in the upper area of the sidebar on the left, in the order of their tabs. See PanelLayout.</label>

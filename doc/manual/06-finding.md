@@ -54,7 +54,7 @@ words and with each other.
 | `is:missing`, `is:trashed` | file is gone; in the trash |
 | `is:local`, `is:copied`, `is:ocr` | stored in Indeks; has a working copy; text was recognised |
 
-The same language is used for saved searches and for rules. The *Appendix* has the complete
+The same language is used for smart searches and for rules. The *Appendix* has the complete
 list.
 
 ## The filter bar
@@ -76,26 +76,54 @@ location and looks there is one at a time; picking another replaces it.
 
 The filters add to what is typed in the search field. Closing the bar removes all filters.
 
-## Saved searches
+## Smart searches
 
-*Save Search…* (`Ctrl+Shift+S`) keeps the current search, with its filters, under a name. It
-appears under *Saved Searches* in the sidebar and always shows what matches at the moment.
+A smart search is a search that has a name, an icon and an entry under *Smart Searches* in
+the sidebar. Click it, and the list shows what matches at that moment.
 
-The dialog lists what the search is made of, one filter to a line, the way the conditions of
-a rule are listed: the place that is selected in the sidebar, what is typed in the search
-field, and each filter of the filter bar.
+**The ones a database starts out with.** Every database begins with six:
 
+- **Added Today**, **Added This Week:** What is new.
+- **Not in a Group**, **Untagged:** What is not organised yet.
+- **Annotated:** Documents with a comment, notes or drawings.
+- **Duplicates:** Files with the same content as another file in the index.
+
+They are examples, and searches like any other: rename them, change what they find, give
+them another icon, or delete the ones you have no use for. A deleted one does not come back
+by itself; it is quickly made again, since each is a single filter.
+
+**Making one.**
+
+- *Save Search…* (`Ctrl+Shift+S`) keeps the current search, with its filters, under a name:
+  the place that is selected in the sidebar, what is typed in the search field, and each
+  filter of the filter bar.
+- *New Smart Search…* starts from nothing. It is in the menu of a right-click on the title
+  *Smart Searches* and on any smart search, and in the command bar.
+
+**The dialog** is the same for both, and for changing a search later. It lists what the
+search is made of, one filter to a line, the way the conditions of a rule are listed.
+
+- **The button before the name** shows the icon and opens the icon chooser of KDE, with the
+  icons of the icon theme you use. Type into its field to find one. A search you give no
+  icon has a magnifying glass.
 - **Add Filter** offers the filters of the filter bar, and *Search Words…* for words as you
   would type them into the search field, search terms included.
 - **The pencil** on a line changes a filter that was typed in; **the cross** takes a line
   off.
 - **Below the list** stands how many documents the filters find at the moment.
 
-To change a saved search, right-click it and choose *Edit…*, or select it and choose *Edit
-Selected Sidebar Entry…*. The same dialog opens with the filters the search was saved with. A search from an earlier
-version of Indeks is taken apart into filters as far as that goes; what is left over, and a
-search that uses `OR` or excludes something with a minus, stands in one *Search* line and is
-changed as text. *Delete…* removes a saved search; the documents it found are not affected.
+> **Note:** The icon is kept by its name. On a computer with another icon theme the search
+> shows that theme's icon of the same name, and a magnifying glass if it has none.
+
+**Changing and deleting.** Right-click a smart search and choose *Edit…*, or select it and
+choose *Edit Selected Sidebar Entry…*. The dialog opens with the filters the search was
+saved with. A search from an earlier version of Indeks is taken apart into filters as far as
+that goes; what is left over, and a search that uses `OR` or excludes something with a
+minus, stands in one *Search* line and is changed as text. *Delete…* removes a smart search;
+the documents it found are not affected.
+
+**Missing Files** is the one entry in this section that is not yours: it lists documents you
+restored although their file is gone, and is only there when there are any.
 
 ## Documents that look alike
 
@@ -127,7 +155,7 @@ shows the documents that look like the selected one, itself among them:
 
 The filter is one like any other. It narrows the list you are looking at, so select *All
 Documents* in the sidebar to search everywhere. Further filters go with it, *File Type: PDF*
-or a date for instance, and *Save Search…* keeps it: a saved search *Invoices of the
+or a date for instance, and *Save Search…* keeps it: a smart search *Invoices of the
 plumber* then lists every such invoice that comes in. In a rule the filter stands among the
 conditions like the others, added from the selected document with *Add Filter*; see
 *Automation*.
@@ -135,7 +163,7 @@ conditions like the others, added from the selected document with *Add Filter*; 
 What then? Select all that was found (`Ctrl+A`) and give it a tag or a group.
 
 The filter goes by the document it was made from, not by a description of it. If that
-document leaves the index, a saved search or a rule that uses it finds nothing any more;
+document leaves the index, a smart search or a rule that uses it finds nothing any more;
 make the filter anew from another document of the kind.
 
 > **Note:** Indeks goes by where there is something on the page, not by what it says. Two
@@ -149,17 +177,6 @@ after the start; the activity display says *Looking at documents* meanwhile, and
 for similar documents finds more as that goes on. Only pictures and PDFs take part, and of
 those only the ones whose file can be read on this computer: files on a server take part
 once Indeks has fetched them for indexing.
-
-## Smart groups
-
-The smart groups in the sidebar are searches that come with Indeks:
-
-- **Added Today**, **Added This Week:** What is new.
-- **Not in a Group**, **Untagged:** What is not organised yet.
-- **Annotated:** Documents with a comment, notes or drawings.
-- **Duplicates:** Files with the same content as another file in the index.
-- **Missing Files:** Documents you restored although their file is gone. This entry is only
-  there when there are any.
 
 ## Finding inside a document
 

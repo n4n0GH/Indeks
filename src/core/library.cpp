@@ -384,6 +384,7 @@ void Library::attachDatabase()
     DatabaseFolder::adoptLocation();
     m_databaseLost = false;
     m_todos->setDatabaseLost(false);
+    seedSmartSearches();
 }
 
 int Library::ocrDefaultJobs() const
@@ -2160,26 +2161,56 @@ void Library::unlinkDocuments(qint64 id, qint64 otherId)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Saved searches
+// Smart searches
 
-QVariantList Library::savedSearches() const
+namespace
 {
-    QVariantList result;
-    QSqlQuery query = Database::exec(u"SELECT id, name, query FROM searches ORDER BY name COLLATE NOCASE"_s);
-    while (query.next()) {
-        result.append(QVariantMap{{u"id"_s, query.value(0)}, {u"name"_s, query.value(1)}, {u"query"_s, query.value(2)}});
-    }
-    return result;
-}
-
-// Where the filters of a saved search are kept: with the single values of the database, as
-// the columns of a view are, so that the table of searches is the one older versions know.
-static QString searchFiltersKey(qint64 id)
+// What belongs to a search besides its name and its query is kept with the single values
+// of the database, as the columns of a view are, so that the table of searches is the one
+// older versions know: the filters it was put together from, and its icon.
+QString searchFiltersKey(qint64 id)
 {
     return u"search-filters:%1"_s.arg(id);
 }
 
-qint64 Library::saveSearch(qint64 id, const QString &name, const QString &query, const QVariantList &filters)
+QString searchIconKey(qint64 id)
+{
+    return u"search-icon:%1"_s.arg(id);
+}
+
+/** Says, in the database, that it was given the searches a database starts out with. */
+const QString SearchesSeededKey = u"smart-searches-seeded"_s;
+}
+
+QString Library::defaultSearchIcon()
+{
+    return u"search"_s;
+}
+
+QVariantList Library::smartSearches() const
+{
+    QHash<qint64, QString> icons;
+    QSqlQuery iconQuery = Database::exec(u"SELECT key, value FROM meta WHERE key LIKE 'search-icon:%'"_s);
+    while (iconQuery.next()) {
+        icons.insert(iconQuery.value(0).toString().section(u':', 1).toLongLong(), iconQuery.value(1).toString());
+    }
+    iconQuery.finish();
+
+    QVariantList result;
+    QSqlQuery query = Database::exec(u"SELECT id, name, query FROM searches ORDER BY name COLLATE NOCASE"_s);
+    while (query.next()) {
+        const QString icon = icons.value(query.value(0).toLongLong());
+        result.append(QVariantMap{
+            {u"id"_s, query.value(0)},
+            {u"name"_s, query.value(1)},
+            {u"query"_s, query.value(2)},
+            {u"icon"_s, icon.isEmpty() ? defaultSearchIcon() : icon},
+        });
+    }
+    return result;
+}
+
+qint64 Library::saveSearch(qint64 id, const QString &name, const QString &query, const QVariantList &filters, const QString &icon)
 {
     const QString trimmed = name.simplified();
     const QString text = query.trimmed();
@@ -2201,12 +2232,19 @@ qint64 Library::saveSearch(qint64 id, const QString &name, const QString &query,
         Database::exec(u"INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)"_s,
                        {searchFiltersKey(id), QString::fromUtf8(QJsonDocument(stored).toJson(QJsonDocument::Compact))});
     }
+    // The name of an icon, as icon themes have them: nothing with a path in it.
+    const QString wanted = icon.trimmed();
+    if (wanted.isEmpty() || wanted == defaultSearchIcon() || wanted.contains(u'/')) {
+        Database::exec(u"DELETE FROM meta WHERE key = ?"_s, {searchIconKey(id)});
+    } else {
+        Database::exec(u"INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)"_s, {searchIconKey(id), wanted});
+    }
     transaction.commit();
     touch();
     return id;
 }
 
-QVariantList Library::savedSearchFilters(qint64 id) const
+QVariantList Library::searchFilters(qint64 id) const
 {
     const QJsonObject stored =
         QJsonDocument::fromJson(Database::value(u"SELECT value FROM meta WHERE key = ?"_s, {searchFiltersKey(id)}).toString().toUtf8()).object();
@@ -2220,9 +2258,41 @@ QVariantList Library::savedSearchFilters(qint64 id) const
 void Library::deleteSearch(qint64 id)
 {
     Database::exec(u"DELETE FROM searches WHERE id = ?"_s, {id});
-    Database::exec(u"DELETE FROM meta WHERE key = ?"_s, {searchFiltersKey(id)});
+    Database::exec(u"DELETE FROM meta WHERE key IN (?, ?)"_s, {searchFiltersKey(id), searchIconKey(id)});
     pruneViewColumns();
     touch();
+}
+
+void Library::seedSmartSearches()
+{
+    if (!Database::isOpen() || Database::value(u"SELECT value FROM meta WHERE key = ?"_s, {SearchesSeededKey}).toInt() == 1) {
+        return;
+    }
+    // What the sidebar had built in as "smart groups" before searches got icons and these
+    // became searches like any other. Named in the language of whoever opens the database
+    // first; the names are the user's to change from then on.
+    struct Seed {
+        QString name;
+        QString query;
+        QString icon;
+    };
+    const Seed seeds[] = {
+        {i18nc("@item sidebar, a search every database starts out with", "Added Today"), u"added:today"_s, u"view-calendar-day"_s},
+        {i18nc("@item sidebar, a search every database starts out with", "Added This Week"), u"added:7d"_s, u"view-calendar-week"_s},
+        {i18nc("@item sidebar, a search every database starts out with", "Not in a Group"), u"is:unfiled"_s, u"folder-open"_s},
+        {i18nc("@item sidebar, a search every database starts out with", "Untagged"), u"is:untagged"_s, u"tag"_s},
+        {i18nc("@item sidebar, a search every database starts out with", "Annotated"), u"is:annotated"_s, u"draw-freehand"_s},
+        {i18nc("@item sidebar, a search every database starts out with", "Duplicates"), u"is:duplicate"_s, u"edit-copy"_s},
+    };
+    Transaction transaction;
+    for (const Seed &seed : seeds) {
+        const qint64 id = Database::exec(u"INSERT INTO searches (name, query) VALUES (?, ?)"_s, {seed.name, seed.query}).lastInsertId().toLongLong();
+        if (id > 0) {
+            Database::exec(u"INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)"_s, {searchIconKey(id), seed.icon});
+        }
+    }
+    Database::exec(u"INSERT OR REPLACE INTO meta (key, value) VALUES (?, '1')"_s, {SearchesSeededKey});
+    transaction.commit();
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -12,7 +12,7 @@
 A document manager for KDE Plasma in the spirit of DEVONthink and EagleFiler, built with
 Qt 6, Kirigami and KDE Frameworks.
 
-![The Indeks window: places, saved searches, groups and tags on the left, the list of documents with a PDF shown below it, and on the right what is known about the document, above the to-do list](doc/images/indeks.png)
+![The Indeks window: places, smart searches, groups and tags on the left, the list of documents with a PDF shown below it, and on the right what is known about the document, above the to-do list](doc/images/indeks.png)
 
 Indeks does not take your files away from where they are. It keeps an index of folders you
 point it at – on this computer, on external drives, on servers – and lets you find, preview,
@@ -25,7 +25,7 @@ tag, group and annotate what is in them.
   notes, and locations can be on external drives or on servers (`sftp://`, `smb://`,
   `webdav://` …).
 - **Finding.** File names, the text inside documents, your notes, and text recognised in
-  pictures and scans, with a search language, stackable filters and saved searches.
+  pictures and scans, with a search language, stackable filters and smart searches that stay in the sidebar.
 - **Many kinds of documents.** Text, Markdown, source code, HTML, RTF, OpenDocument and
   Office files, PDF, pictures, e-mails and whole mailboxes, CSV and JSON, Obsidian canvases,
   and websites kept as their address.

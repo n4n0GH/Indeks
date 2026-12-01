@@ -1302,15 +1302,56 @@ def process(document):
         }
     }
 
-    void savedSearches()
+    void smartSearches()
     {
+        const auto search = [this](qint64 id) {
+            for (const QVariant &entry : m_library->smartSearches()) {
+                if (entry.toMap().value(u"id"_s).toLongLong() == id) {
+                    return entry.toMap();
+                }
+            }
+            return QVariantMap();
+        };
+        // A database starts out with a few: what the sidebar had built in as smart groups.
+        // They are searches like any other, with a name, a query and an icon.
+        const QVariantList seeded = m_library->smartSearches();
+        QCOMPARE(seeded.size(), 6);
+        QStringList queries;
+        qint64 duplicates = 0;
+        for (const QVariant &entry : seeded) {
+            const QVariantMap one = entry.toMap();
+            QVERIFY(!one.value(u"name"_s).toString().isEmpty());
+            QVERIFY(!one.value(u"icon"_s).toString().isEmpty());
+            QVERIFY(one.value(u"icon"_s).toString() != Library::defaultSearchIcon());
+            queries.append(one.value(u"query"_s).toString());
+            if (queries.constLast() == "is:duplicate"_L1) {
+                duplicates = one.value(u"id"_s).toLongLong();
+            }
+        }
+        queries.sort();
+        QCOMPARE(queries, QStringList({u"added:7d"_s, u"added:today"_s, u"is:annotated"_s, u"is:duplicate"_s, u"is:unfiled"_s, u"is:untagged"_s}));
+        // Changed and deleted like any other.
+        QVERIFY(duplicates > 0);
+        QCOMPARE(m_library->saveSearch(duplicates, u"Twice"_s, u"is:duplicate kind:pdf"_s, {}, u"edit-copy"_s), duplicates);
+        QCOMPARE(search(duplicates).value(u"name"_s).toString(), u"Twice"_s);
+        m_library->deleteSearch(duplicates);
+        QCOMPARE(m_library->smartSearches().size(), 5);
+
         const qint64 id = m_library->saveSearch(0, u"Recent PDFs"_s, u"kind:pdf added:7d"_s);
         QVERIFY(id > 0);
-        QCOMPARE(m_library->savedSearches().size(), 1);
+        QCOMPARE(m_library->smartSearches().size(), 6);
         QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf"_s), id);
-        QCOMPARE(m_library->savedSearches().first().toMap().value(u"name"_s).toString(), u"PDFs"_s);
+        QCOMPARE(search(id).value(u"name"_s).toString(), u"PDFs"_s);
+        // Without an icon of its own it has the one every search has; with one, that one.
+        // An icon is a name of the icon theme, never a file.
+        QCOMPARE(search(id).value(u"icon"_s).toString(), Library::defaultSearchIcon());
+        QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf"_s, {}, u"application-pdf"_s), id);
+        QCOMPARE(search(id).value(u"icon"_s).toString(), u"application-pdf"_s);
+        QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf"_s, {}, u"/usr/share/icons/some.png"_s), id);
+        QCOMPARE(search(id).value(u"icon"_s).toString(), Library::defaultSearchIcon());
+        QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf"_s, {}, u"application-pdf"_s), id);
         // Saved as words alone, it has no filters to be changed by.
-        QVERIFY(m_library->savedSearchFilters(id).isEmpty());
+        QVERIFY(m_library->searchFilters(id).isEmpty());
 
         // What the search was put together from is kept with it ...
         const QVariantList filters = {
@@ -1321,22 +1362,25 @@ def process(document):
                         {u"data"_s, QVariantMap{{u"text"_s, u"turbines"_s}}}},
         };
         QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf turbines"_s, filters), id);
-        const QVariantList kept = m_library->savedSearchFilters(id);
+        const QVariantList kept = m_library->searchFilters(id);
         QCOMPARE(kept.size(), 2);
         QCOMPARE(kept.at(0).toMap().value(u"query"_s).toString(), u"kind:pdf"_s);
         QCOMPARE(kept.at(1).toMap().value(u"data"_s).toMap().value(u"text"_s).toString(), u"turbines"_s);
-        QCOMPARE(m_library->count(m_library->savedSearches().first().toMap().value(u"query"_s).toString()), 1);
+        QCOMPARE(m_library->count(search(id).value(u"query"_s).toString()), 1);
         // ... and is not taken for a query that was changed without it, as an older Indeks would.
         Database::exec(u"UPDATE searches SET query = 'kind:pdf' WHERE id = ?"_s, {id});
-        QVERIFY(m_library->savedSearchFilters(id).isEmpty());
+        QVERIFY(m_library->searchFilters(id).isEmpty());
         // Stored without filters, none are left behind either.
         QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf turbines"_s), id);
-        QVERIFY(m_library->savedSearchFilters(id).isEmpty());
+        QVERIFY(m_library->searchFilters(id).isEmpty());
 
         QCOMPARE(m_library->saveSearch(id, u"PDFs"_s, u"kind:pdf"_s, filters.mid(0, 1)), id);
         m_library->deleteSearch(id);
-        QVERIFY(m_library->savedSearches().isEmpty());
+        QCOMPARE(m_library->smartSearches().size(), 5);
+        QVERIFY(search(id).isEmpty());
+        // Nothing of it is left behind.
         QVERIFY(Database::value(u"SELECT COUNT(*) FROM meta WHERE key LIKE 'search-filters:%'"_s).toInt() == 0);
+        QCOMPARE(Database::value(u"SELECT COUNT(*) FROM meta WHERE key LIKE 'search-icon:%'"_s).toInt(), 5);
     }
 
     void trashedDocumentsStayAway()
@@ -2508,9 +2552,12 @@ def process(document):
         QVERIFY(rowsAtHome > 1);
         QCOMPARE(rowsThere(), rowsAtHome);
 
+        const int searchesAtHome = int(m_library->smartSearches().size());
         QCOMPARE(m_library->switchDatabase(first, true), QString());
         QCOMPARE(QDir::cleanPath(m_library->databaseDir()), first);
         QCOMPARE(m_library->count(QString()), 0);
+        // A new database starts out with the smart searches every database starts out with.
+        QCOMPARE(m_library->smartSearches().size(), 6);
 
         // What is created in a database is stored in its folder, not on this computer.
         const qint64 id = m_library->createDocument(u"Harbour log"_s, u"text"_s, u"The ketch left at dawn."_s);
@@ -2542,6 +2589,10 @@ def process(document):
         QCOMPARE(m_library->switchDatabase(QString()), QString());
         QCOMPARE(QDir::cleanPath(m_library->databaseDir()), home);
         QCOMPARE(m_library->count(QString()), before);
+        // One of those was deleted here, earlier on: it is not brought back by opening the
+        // database again.
+        QCOMPARE(int(m_library->smartSearches().size()), searchesAtHome);
+        QCOMPARE(searchesAtHome, 5);
         QCOMPARE(m_library->count(u"ketch"_s), 0);
 
         // The share is mounted somewhere else the next time: the database still finds its own.

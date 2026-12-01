@@ -19,7 +19,7 @@ class Library;
 }
 
 /**
- * Content of the database view of the panels: the inbox and other fixed places, smart groups, saved searches,
+ * Content of the database view of the panels: the inbox and other fixed places, smart searches,
  * groups, tags and indexed locations. Every entry stands for a search query; selecting
  * one shows the matching documents in the file browser.
  */
@@ -37,7 +37,7 @@ class SidebarModel : public QAbstractListModel
     Q_PROPERTY(qint64 currentId READ currentId NOTIFY currentChanged)
     Q_PROPERTY(QStringList collapsedSections READ collapsedSections WRITE setCollapsedSections NOTIFY collapsedSectionsChanged)
     /**
-     * The sections that have a heading, in the order they are listed in: "smart",
+     * The sections that have a heading, in the order they are listed in:
      * "searches", "groups", "tags", "sources". The user's to say. The places without a
      * heading (inbox, all documents, …) come first whatever it is.
      */
@@ -77,7 +77,10 @@ public:
     QString currentQuery() const;
     QString currentLabel() const;
     QString currentIcon() const;
-    /** "place", "smart", "search", "group", "tag" or "source". */
+    /**
+     * "place", "search", "group", "tag" or "source"; "smart" for the one entry among the
+     * smart searches that is Indeks' own, the files that are missing.
+     */
     QString currentKind() const;
     /** Database id of the current group, tag, search or location; 0 otherwise. */
     qint64 currentId() const;

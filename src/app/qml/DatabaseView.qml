@@ -8,8 +8,8 @@ import org.kde.kirigami as Kirigami
 
 // The database, as a view of a panel: every entry is a place to look at, and clicking one
 // changes what the list of documents shows. Documents can be dropped on groups, tags, the
-// inbox and the trash. The sections that have a heading (smart groups, saved searches,
-// groups, tags, locations) stand in the order the user drags them into by their headings.
+// inbox and the trash. The sections that have a heading (smart searches, groups,
+// tags, locations) stand in the order the user drags them into by their headings.
 //
 // One of the views that the user puts into whichever area of whichever panel; see
 // PanelLayout and SidePanel.
@@ -335,6 +335,11 @@ QQC2.Pane {
             visible: entryMenu.kind === "place" || entryMenu.kind === "smart"
             height: visible ? implicitHeight : 0
         }
+        QQC2.MenuItem {
+            action: root.actions.newSmartSearch
+            visible: entryMenu.kind === "search" || entryMenu.kind === "smart"
+            height: visible ? implicitHeight : 0
+        }
     }
 
     QQC2.Menu {
@@ -342,6 +347,11 @@ QQC2.Pane {
 
         property string section
 
+        QQC2.MenuItem {
+            action: root.actions.newSmartSearch
+            visible: headerMenu.section === "searches"
+            height: visible ? implicitHeight : 0
+        }
         QQC2.MenuItem {
             action: root.actions.saveSearch
             visible: headerMenu.section === "searches"

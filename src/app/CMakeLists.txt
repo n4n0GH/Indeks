@@ -94,6 +94,7 @@ target_link_libraries(indeks PRIVATE
     KF6::Crash
     KF6::DBusAddons
     KF6::IconThemes
+    KF6::IconWidgets
     KF6::KIOGui
     KF6::KIOWidgets
     KF6::GuiAddons

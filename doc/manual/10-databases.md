@@ -26,7 +26,7 @@ cannot be reached.
 
 | In the folder | Content |
 | --- | --- |
-| `index.sqlite` | The index: documents, their text, tags, groups, links, notes, drawings, to-dos, rules, saved searches, and the columns chosen for each view |
+| `index.sqlite` | The index: documents, their text, tags, groups, links, notes, drawings, to-dos, rules, smart searches, and the columns chosen for each view |
 | `files/` | Documents created in Indeks |
 | `copies/` | Working copies of documents that were edited or drawn on |
 | `scripts/` | Scripts |
@@ -143,7 +143,7 @@ program copies folders. Use the one you use for the rest of your files.
 **What to back up.**
 
 - **The folder of each database.** It holds what exists nowhere else: your tags, groups,
-  links, notes, drawings, to-dos, rules and saved searches, the documents you created in
+  links, notes, drawings, to-dos, rules and smart searches, the documents you created in
   Indeks and the copies you edited. Where it is: see the tables above, or *Databases…*.
   Mind the folder of the Flatpak, which a backup of `~/.local` alone does not reach.
 - **Your documents.** The files of indexed locations are not in the database. Back up their

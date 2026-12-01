@@ -298,13 +298,38 @@ of it stands.
 
 `FilterStack` is the list of filters with its *Add Filter* menu; what they come to is its
 `query`. Three places use it: the filter bar (`AdvancedSearchPanel`, as chips), the
-conditions of a rule (`RuleEditor`) and a saved search (`SearchDialog`), the latter two as
+conditions of a rule (`RuleEditor`) and a smart search (`SearchDialog`), the latter two as
 lines with `MatchCount` below, which says how many documents the filters find.
 
-Rules and saved searches store the filters beside the query, so that they can be changed
+Rules and smart searches store the filters beside the query, so that they can be changed
 the way they were made. For a query that has none, `FilterStack.filtersOf()` takes it apart
 term by term into the filters the menu would have made, and leaves the rest, or a query with
 `OR` or an exclusion as a whole, as one *Search* filter.
+
+## Smart searches
+
+A smart search is a row of the table `searches`: a name and a query, with an entry in the
+sidebar (`SidebarModel`, kind `search`, key `search:<id>`). The code calls them searches;
+*saved search* is what they were called before they had icons and before the sidebar's
+built-in *smart groups* became some of them.
+
+- **What a database starts out with.** `Library::seedSmartSearches()` puts the six former
+  smart groups into a database as ordinary searches, once: `smart-searches-seeded` in `meta`
+  says that it was done, so that what the user deletes stays deleted. It runs wherever a
+  database is attached, so one from before gets them the first time it is opened. Their
+  names are in the language of whoever opens the database first, and are the user's from
+  then on.
+- **Icons.** The name of an icon of the icon theme, kept in `meta` (`search-icon:<id>`)
+  like the filters, so that the table stays the one older versions know. Never a file: a
+  name holds on every computer the database is opened on, and one the theme there does not
+  have falls back to the icon of a search. `App::chooseIcon()` shows KDE's `KIconDialog`
+  for it, on all icons of the theme and without its way to files, and answers with
+  `iconChosen()`.
+- **The one entry that is not a search.** *Missing Files* (`smart:missing`, kind `smart`)
+  stands among them while there are missing files, and is how those are noticed. It is
+  Indeks' own: `App::updateActions()` offers neither to change nor to delete it.
+- **An older Indeks** that opens such a database lists the seeded searches under *Saved
+  Searches*, beside its own smart groups, and shows every search with the same icon.
 
 ## Documents that look alike
 
@@ -334,7 +359,7 @@ of one sender among a scanner's output.
   see [database.md](database.md). A row without a shape says that the document was looked
   at and gave nothing, so that it is not looked at with every start.
 - **How it is compared.** In SQL, in the query of the list like every other condition, so
-  that it combines with the rest of the language, in saved searches and in rules. SQLite
+  that it combines with the rest of the language, in smart searches and in rules. SQLite
   has neither XOR nor a count of bits; `Fingerprint::sqlSimilar()` spells both out with
   `|`, `&`, shifts and sums, for eight numbers of 32 bits. `fingerprinttest` holds it
   against the count the program makes. For 80,000 fingerprints that takes a quarter of a

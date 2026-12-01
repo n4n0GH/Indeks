@@ -10,6 +10,15 @@ chapters before this one always describe the version named on the cover.
 
 ## Since version 0.8.0
 
+- **Smart searches:** *Smart Groups* and *Saved Searches* are one section of the sidebar
+  now, *Smart Searches*. What the smart groups were, *Added Today* to *Duplicates*, are
+  searches like the ones you save: you can rename them, change what they find and delete
+  them. The searches you saved before are all there. See *Finding → Smart searches*.
+- **Icons for smart searches:** A smart search has an icon, chosen from the icons of the
+  icon theme you use, with the button before its name in the dialog.
+- **New Smart Search…**, in the menu of a right-click on the section and on any smart
+  search, and in the command bar, makes one from nothing.
+
 - **Turn Page Clockwise** (`Ctrl+R`) and **Turn Page Counterclockwise** (`Ctrl+Shift+R`)
   turn a page of a PDF, or a picture, by hand: for a scan that Indeks did not set upright,
   or set upright wrongly. Both are also in the menu of a right-click on a page. Indeks
@@ -147,7 +156,7 @@ chapters before this one always describe the version named on the cover.
 - **Saved searches are put together like rules:** The dialog for saving and changing a
   search lists its filters one to a line, with *Add Filter*, a pencil to change one, a cross
   to take one off, and the number of documents they find. Searches saved before are taken
-  apart into filters where that is possible. See *Finding → Saved searches*.
+  apart into filters where that is possible. See *Finding → Smart searches*.
 - **Lists no longer hold the window up:** Every list of documents is read in the
   background. In a large database, going to an entry such as *Duplicates* no longer makes
   the window stand still; the activity display says *Listing documents…* until the list is

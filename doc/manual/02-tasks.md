@@ -97,7 +97,7 @@ rule cannot express, such as filing by a year found in the text, write a script.
 - You remember a word: type it into the search field.
 - You remember roughly when: open the filter bar (`Ctrl+Alt+F`) and choose a date.
 - You remember what kind it was: add the filter *File Type*.
-- You need this search often: *Save Search…* (`Ctrl+Shift+S`) puts it into the sidebar.
+- You need this search often: *Save Search…* (`Ctrl+Shift+S`) puts it into the sidebar, as a smart search.
 
 ## Working on a document
 

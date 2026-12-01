@@ -8,14 +8,17 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Saves a search so that it appears in the sidebar, or changes a saved one. What the search
-// finds is put together the way the conditions of a rule are: filter by filter, each of
-// which can be changed and taken off by itself, with the number of documents they find
-// below. Words to search for are one of the filters; the query language can be used there.
+// Makes a smart search, which is a search with a name and an icon that has an entry in the
+// sidebar, or changes one. What the search finds is put together the way the conditions of
+// a rule are: filter by filter, each of which can be changed and taken off by itself, with
+// the number of documents they find below. Words to search for are one of the filters; the
+// query language can be used there.
 Kirigami.Dialog {
     id: root
 
     property real searchId: 0
+    /** The icon the search has in the sidebar: the name of one of the icon theme. */
+    property string iconName: App.library.defaultSearchIcon
 
     /**
      * Asks for the name under which what is being searched for at the moment is kept:
@@ -24,6 +27,7 @@ Kirigami.Dialog {
      */
     function askNew(pieces: var, filters: var): void {
         searchId = 0;
+        iconName = App.library.defaultSearchIcon;
         nameField.text = "";
         let all = [];
         for (const piece of pieces) {
@@ -34,13 +38,14 @@ Kirigami.Dialog {
         nameField.forceActiveFocus();
     }
 
-    /** Shows the saved search @p searchId for changing. */
+    /** Shows the smart search @p searchId for changing. */
     function edit(searchId: real, name: string, query: string): void {
         root.searchId = searchId;
+        iconName = App.library.smartSearches().find(search => search.id === searchId)?.icon ?? App.library.defaultSearchIcon;
         nameField.text = name;
         // A search from before filters were kept with it, or one whose query was changed
         // without them, has its query only.
-        const filters = App.library.savedSearchFilters(searchId);
+        const filters = App.library.searchFilters(searchId);
         stack.filters = filters.length > 0 ? filters : stack.filtersOf(query);
         open();
         nameField.forceActiveFocus();
@@ -54,14 +59,14 @@ Kirigami.Dialog {
         if (!canSubmit) {
             return;
         }
-        const id = App.library.saveSearch(root.searchId, nameField.text, stack.query, stack.filters);
+        const id = App.library.saveSearch(root.searchId, nameField.text, stack.query, stack.filters, root.iconName);
         if (id > 0) {
             App.goTo("search:" + id);
         }
         root.close();
     }
 
-    title: searchId > 0 ? i18nc("@title:window", "Edit Saved Search") : i18nc("@title:window", "Save Search")
+    title: searchId > 0 ? i18nc("@title:window", "Edit Smart Search") : i18nc("@title:window", "New Smart Search")
     padding: Kirigami.Units.largeSpacing
     preferredWidth: Kirigami.Units.gridUnit * 30
     standardButtons: Kirigami.Dialog.NoButton
@@ -81,6 +86,15 @@ Kirigami.Dialog {
         }
     ]
 
+    Connections {
+        target: App
+        // Asked for from here alone, and only while this is open.
+        enabled: root.visible
+        function onIconChosen(name: string): void {
+            root.iconName = name;
+        }
+    }
+
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
@@ -88,6 +102,23 @@ Kirigami.Dialog {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
+            // The icon it has in the sidebar, of the icons the system has: KDE's own dialog
+            // for choosing one, which shows those of the icon theme in use (App.chooseIcon()).
+            QQC2.Button {
+                id: iconButton
+
+                icon.name: root.iconName
+                icon.width: Kirigami.Units.iconSizes.smallMedium
+                icon.height: Kirigami.Units.iconSizes.smallMedium
+                display: QQC2.AbstractButton.IconOnly
+                text: i18nc("@action:button", "Choose Icon…")
+                onClicked: App.chooseIcon(root.iconName, i18nc("@title:window", "Icon of the Smart Search"))
+
+                Accessible.name: text
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            }
             QQC2.Label {
                 text: i18nc("@label:textbox", "Name:")
             }

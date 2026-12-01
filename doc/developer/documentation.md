@@ -42,7 +42,7 @@ subsections.
 | `03-documents.md` | The kinds of documents and how each is shown |
 | `04-in-and-out.md` | Locations, adding files, the inbox, the trash, missing files |
 | `05-window.md` | Toolbar, sidebar, list and columns, preview, side panel, command bar |
-| `06-finding.md` | Search field, search terms, filter bar, saved searches, smart groups |
+| `06-finding.md` | Search field, search terms, filter bar, smart searches |
 | `07-organising.md` | Inbox, groups, tags, pins, comments, notes, drawing, editing, to-dos |
 | `08-automation.md` | Rules and scripts |
 | `09-settings.md` | Every page of the settings |

@@ -225,6 +225,13 @@ public:
     Q_INVOKABLE void showInFileManager(qint64 documentId);
     Q_INVOKABLE void copyText(const QString &text);
     /**
+     * Has the user choose an icon of the icon theme in use, in KDE's own dialog for that,
+     * which is called @p title and begins at the icon named @p current. iconChosen() follows
+     * if one is chosen. Only icons of the theme can be: what is asked for is a name that
+     * holds on any computer the database is opened on, not a file of this one.
+     */
+    Q_INVOKABLE void chooseIcon(const QString &current, const QString &title);
+    /**
      * What the clipboard held when the command to make a document of it was given: "formats"
      * lists what it can become ("html", "text", "markdown", "picture"), each with a label,
      * and "format" is the one to offer first. The content itself is kept until
@@ -313,6 +320,8 @@ public:
     Q_INVOKABLE void openScriptsFolder();
 
 Q_SIGNALS:
+    /** The user chose an icon in the dialog chooseIcon() showed: its name in the icon theme. */
+    void iconChosen(const QString &name);
     /** The window is asked to do something that needs a dialog or the preview. */
     void request(const QString &what);
     void passiveMessage(const QString &text);

@@ -40,7 +40,7 @@ to them. The files stay where they are, and you keep using them with any other p
 - **Finding.** You can search file names, the text inside documents, your own notes, and text
   that was recognised in pictures and scans.
 - **Organising.** Documents can be put into groups, given tags, pinned, and collected by
-  saved searches. New arrivals wait in an inbox until you have dealt with them.
+  smart searches. New arrivals wait in an inbox until you have dealt with them.
 - **Annotating.** Every document can carry a comment and notes. Notes can be stuck to a place
   on a page, and you can draw on PDFs and pictures.
 - **Automating.** Rules tag and file documents by themselves. Scripts do what rules cannot.
@@ -130,7 +130,7 @@ under *Locations* in the sidebar.
 ![The main window: sidebar, list of documents with the preview below, and the side panel](images/main-window.png)
 
 - The **sidebar** on the left chooses what the list shows: the inbox, all documents, a group,
-  a tag, a saved search, a location.
+  a tag, a smart search, a location.
 - The **list** in the middle shows the documents of that place. Click a column title to sort.
 - The **preview** below the list shows the selected document.
 - The **side panel** on the right shows information about the selected document and, below

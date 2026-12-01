@@ -275,42 +275,33 @@ void SidebarModel::rebuild()
 
     // The sections that follow, each with its heading, in the order the user gave them.
     const QHash<QString, std::function<void()>> sections = {
-        {u"smart"_s,
+        {u"searches"_s,
          [&] {
-             // Smart groups: built-in searches
-             const QString smart = u"smart"_s;
-             addHeader(items, smart, i18nc("@title:group sidebar", "Smart Groups"));
-             addCounted(smart, u"smart"_s, u"smart:today"_s, i18nc("@item sidebar", "Added Today"), u"view-calendar-day"_s, u"added:today"_s);
-             addCounted(smart, u"smart"_s, u"smart:week"_s, i18nc("@item sidebar", "Added This Week"), u"view-calendar-week"_s, u"added:7d"_s);
-             addCounted(smart, u"smart"_s, u"smart:unfiled"_s, i18nc("@item sidebar", "Not in a Group"), u"folder-open"_s, u"is:unfiled"_s);
-             addCounted(smart, u"smart"_s, u"smart:untagged"_s, i18nc("@item sidebar", "Untagged"), u"tag"_s, u"is:untagged"_s);
-             addCounted(smart, u"smart"_s, u"smart:annotated"_s, i18nc("@item sidebar", "Annotated"), u"draw-freehand"_s, u"is:annotated"_s);
-             addCounted(smart, u"smart"_s, u"smart:duplicates"_s, i18nc("@item sidebar", "Duplicates"), u"edit-copy"_s, u"is:duplicate"_s);
-             if (!m_collapsed.contains(smart)) {
+             // Smart searches: every one the user's, also those a database starts out with
+             // (Library::seedSmartSearches()).
+             const QString searches = u"searches"_s;
+             addHeader(items, searches, i18nc("@title:group sidebar", "Smart Searches"));
+             const QVariantList smartSearches = m_library->smartSearches();
+             for (const QVariant &entry : smartSearches) {
+                 const QVariantMap search = entry.toMap();
+                 const QString query = search.value(u"query"_s).toString();
+                 const QString key = "search:"_L1 + search.value(u"id"_s).toString();
+                 if (Item *item = add(searches, u"search"_s, key, search.value(u"name"_s).toString(), search.value(u"icon"_s).toString(), query)) {
+                     item->id = search.value(u"id"_s).toLongLong();
+                     item->count = m_counts.value(key, -1);
+                     wanted.append({key, query});
+                 }
+             }
+             // The one entry that is Indeks' own, and no search of the user's: the files that
+             // are missing, listed only while there are any. It is how they are noticed.
+             if (!m_collapsed.contains(searches)) {
                  wanted.append({u"smart:missing"_s, u"is:missing"_s});
                  const int missing = m_counts.value(u"smart:missing"_s, 0);
                  if (missing > 0 || m_currentKey == "smart:missing"_L1) {
                      if (Item *item =
-                             add(smart, u"smart"_s, u"smart:missing"_s, i18nc("@item sidebar", "Missing Files"), u"dialog-warning"_s, u"is:missing"_s)) {
+                             add(searches, u"smart"_s, u"smart:missing"_s, i18nc("@item sidebar", "Missing Files"), u"dialog-warning"_s, u"is:missing"_s)) {
                          item->count = missing;
                      }
-                 }
-             }
-         }},
-        {u"searches"_s,
-         [&] {
-             // Saved searches
-             const QString searches = u"searches"_s;
-             addHeader(items, searches, i18nc("@title:group sidebar", "Saved Searches"));
-             const QVariantList savedSearches = m_library->savedSearches();
-             for (const QVariant &entry : savedSearches) {
-                 const QVariantMap search = entry.toMap();
-                 const QString query = search.value(u"query"_s).toString();
-                 const QString key = "search:"_L1 + search.value(u"id"_s).toString();
-                 if (Item *item = add(searches, u"search"_s, key, search.value(u"name"_s).toString(), u"search"_s, query)) {
-                     item->id = search.value(u"id"_s).toLongLong();
-                     item->count = m_counts.value(key, -1);
-                     wanted.append({key, query});
                  }
              }
          }},
@@ -395,7 +386,7 @@ void SidebarModel::rebuild()
     if (currentHidden) {
         const QString prefix = m_currentKey.section(u':', 0, 0);
         static const QHash<QString, QString> sectionOfKind = {
-            {u"smart"_s, u"smart"_s},
+            {u"smart"_s, u"searches"_s},
             {u"search"_s, u"searches"_s},
             {u"group"_s, u"groups"_s},
             {u"tag"_s, u"tags"_s},
@@ -491,7 +482,7 @@ void SidebarModel::setCollapsedSections(const QStringList &sections)
 
 QStringList SidebarModel::defaultSectionOrder()
 {
-    return {u"smart"_s, u"searches"_s, u"groups"_s, u"tags"_s, u"sources"_s};
+    return {u"searches"_s, u"groups"_s, u"tags"_s, u"sources"_s};
 }
 
 void SidebarModel::setSectionOrder(const QStringList &order)

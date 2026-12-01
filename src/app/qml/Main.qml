@@ -519,6 +519,10 @@ StatefulApp.StatefulWindow {
             case "save_search":
                 searchDialog.askNew(root.currentSearchPieces(), filterBar.visible ? filterBar.filters : []);
                 break;
+            case "new_smart_search":
+                // From nothing: what it is to find is put together in the dialog.
+                searchDialog.askNew([], []);
+                break;
             case "go_rules":
                 App.automationPage = "rules";
                 App.sidebarTab = "automation";
@@ -706,8 +710,8 @@ StatefulApp.StatefulWindow {
                               i18nc("@info", "The tag “%1” is removed from all documents.", label),
                               i18nc("@action:button", "Delete Tag"), "edit-delete", () => App.library.deleteTag(itemId));
         } else if (kind === "search") {
-            confirmDialog.ask(i18nc("@title:window", "Delete Saved Search?"),
-                              i18nc("@info", "The saved search “%1” is deleted. No documents are affected.", label),
+            confirmDialog.ask(i18nc("@title:window", "Delete Smart Search?"),
+                              i18nc("@info", "The smart search “%1” is deleted. No documents are affected.", label),
                               i18nc("@action:button", "Delete Search"), "edit-delete", () => App.library.deleteSearch(itemId));
         } else if (kind === "source") {
             confirmDialog.ask(i18nc("@title:window", "Stop Indexing This Location?"),

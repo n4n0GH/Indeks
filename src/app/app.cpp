@@ -18,6 +18,7 @@
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenFileManagerWindowJob>
 #include <KIO/OpenUrlJob>
+#include <KIconDialog>
 #include <KIconLoader>
 #include <KJobWindows>
 #include <KLocalizedString>
@@ -477,6 +478,7 @@ void App::setupActions()
     addRequest(u"new_group"_s, i18nc("@action", "New Group…"), u"folder-new"_s, Qt::CTRL | Qt::SHIFT | Qt::Key_G);
     addRequest(u"new_tag"_s, i18nc("@action", "New Tag…"), u"tag-new"_s);
     addRequest(u"save_search"_s, i18nc("@action", "Save Search…"), u"document-save"_s, Qt::CTRL | Qt::SHIFT | Qt::Key_S);
+    addRequest(u"new_smart_search"_s, i18nc("@action", "New Smart Search…"), u"search"_s);
     addRequest(u"new_rule"_s, i18nc("@action", "New Rule…"), u"run-build-configure"_s);
     addRequest(u"go_rules"_s, i18nc("@action", "Go to Rules"), u"run-build-configure"_s, Qt::CTRL | Qt::Key_5);
     // What it is called follows what is selected: a rule is deleted, a script is a file and
@@ -918,6 +920,7 @@ void App::updateActions()
     enable(u"sidebar_section_down"_s, !automation && m_sidebar->canShiftSection(m_sidebar->currentSection(), 1));
     enable(u"select_all"_s, !automation && m_documents->count() > 0);
     enable(u"save_search"_s, !automation && !m_documents->effectiveFilter().isEmpty());
+    enable(u"new_smart_search"_s, !automation);
     const bool editable = kind == "group"_L1 || kind == "tag"_L1 || kind == "search"_L1 || kind == "source"_L1;
     enable(u"edit_sidebar_item"_s, editable && kind != "source"_L1);
     enable(u"delete_sidebar_item"_s, editable);
@@ -1515,6 +1518,28 @@ QUrl App::lineIcon(const QString &name) const
     // A negative number asks for that size rather than for a group of icons.
     const QString path = KIconLoader::global()->iconPath(name, -22, true);
     return path.isEmpty() ? QUrl() : QUrl::fromLocalFile(path);
+}
+
+void App::chooseIcon(const QString &current, const QString &title)
+{
+    auto *dialog = new KIconDialog;
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(title);
+    // Icons of every kind, so that searching finds one whatever it is filed under; and those
+    // of the theme only, without the way to a file of one's own.
+    dialog->setup(KIconLoader::Small, KIconLoader::Any, false, 0, false, true, true);
+    dialog->setSelectedIcon(current);
+    connect(dialog, &KIconDialog::newIconName, this, [this](const QString &name) {
+        if (!name.isEmpty() && !name.contains(u'/')) {
+            Q_EMIT iconChosen(name);
+        }
+    });
+    // It belongs to the window it was asked for from.
+    dialog->winId();
+    if (QWindow *handle = dialog->windowHandle()) {
+        handle->setTransientParent(QGuiApplication::focusWindow());
+    }
+    dialog->showDialog();
 }
 
 void App::copyText(const QString &text)

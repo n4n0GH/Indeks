@@ -27,11 +27,11 @@ language, and what scripts can do.
 - **Pin:** A mark on a document that lists it under *Pinned*.
 - **Preview:** The part of the window that shows the selected document.
 - **Rule:** A set of filters and actions that files documents automatically.
-- **Saved search:** A search kept in the sidebar under a name.
 - **Script:** A small Python program that says what should happen to documents.
 - **Side panel:** The panel on the right, at first with the *Information*, *Find* and
   *To-Do* tabs.
-- **Smart group:** One of the searches that come with Indeks, such as *Added Today*.
+- **Smart search:** A search kept in the sidebar under a name and an icon, such as *Added
+  Today*. It lists what matches at the moment.
 - **Sticky note:** A note stuck to a place on a page or picture.
 - **Tag:** A word attached to documents.
 - **To-do:** A line in the to-do list, with an optional deadline and linked document.
@@ -160,9 +160,10 @@ Every command is in the command bar. This list says what each one does.
 - **Go to Inbox**, **Go to All Documents**, **Go to Pinned**, **Go to Trash:** Select that
   entry.
 - **Edit Selected Sidebar Entry…**, **Delete Selected Sidebar Entry…:** Change or remove the
-  selected group, tag, saved search or location.
+  selected group, tag, smart search or location.
 - **Put New Files of the Selected Location into the Inbox:** Switches that for the location.
-- **Save Search…:** Keeps the current search in the sidebar.
+- **Save Search…:** Keeps the current search in the sidebar, as a smart search.
+- **New Smart Search…:** Opens the dialog for a smart search with nothing in it yet.
 
 ### View
 
