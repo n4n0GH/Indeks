@@ -36,6 +36,17 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.0" date="2026-12-01">
+      <description>
+        <p>Scans that were put in the wrong way round are read and shown upright.</p>
+        <ul>
+          <li>A page that was scanned on its head or on its side is read the right way round and shown upright in the preview, in PDFs and pictures alike; the file stays as it is</li>
+          <li>Text on such a page is found and can be selected, and drawings and notes go where they are put</li>
+          <li>The settings say if Tesseract lacks the data for telling how a page stands</li>
+          <li>The entry “Stored in Indeks” under Locations is now called “Local Storage”</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.2" date="2026-11-27">
       <description>
         <p>An added attachment stays with its message.</p>

@@ -8,7 +8,7 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
-## Since version 0.7.2
+## Version 0.8.0
 
 - **Scans the wrong way round:** A page that was scanned on its head or on its side is
   now read the right way round and shown upright in the preview, in PDFs and pictures
