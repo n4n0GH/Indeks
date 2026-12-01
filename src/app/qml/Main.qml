@@ -36,6 +36,68 @@ StatefulApp.StatefulWindow {
         if (!closeConfirmed && automationPane.dirty) {
             close.accepted = false;
             root.quitWhenSaved();
+            return;
+        }
+        // The preview windows go with the window they were opened from.
+        root.closePreviewWindows();
+    }
+
+    // ------------------------------------------------------------------ preview windows
+    //
+    // Documents shown in windows of their own; see PreviewWindow. One window for a
+    // document: asked for again, it is brought up.
+
+    /** The windows that are open, by the number of the document each shows. */
+    property var previewWindows: ({})
+
+    function openPreviewWindow(documentId: real): void {
+        const open = previewWindows[documentId];
+        if (open) {
+            open.show();
+            open.raise();
+            open.requestActivate();
+            return;
+        }
+        const made = previewWindowComponent.createObject(root, {
+            documentId: documentId,
+            actions: appActions,
+            // The words it was found by are marked in it, as they are in the preview.
+            searchTerms: Array.from(App.documents.searchTerms)
+        });
+        if (!made) {
+            return;
+        }
+        previewWindows[documentId] = made;
+        made.closing.connect(() => {
+            delete root.previewWindows[documentId];
+            made.destroy();
+        });
+        made.show();
+    }
+
+    function closePreviewWindows(): void {
+        for (const made of Object.values(previewWindows)) {
+            made.close();
+        }
+    }
+
+    Component {
+        id: previewWindowComponent
+
+        PreviewWindow {}
+    }
+
+    Connections {
+        target: App
+        function onPreviewWindowRequested(documentId: real): void {
+            root.openPreviewWindow(documentId);
+        }
+    }
+    Connections {
+        target: App.library
+        // Their documents are those of the database that is being left.
+        function onDatabaseAboutToChange(): void {
+            root.closePreviewWindows();
         }
     }
 
@@ -834,6 +896,12 @@ StatefulApp.StatefulWindow {
                 text: i18nc("@action:button", "To-Do List")
                 icon.name: "view-task"
                 page: () => Qt.createComponent("io.github.n4n0gh.indeks", "TodoSettingsPage")
+            },
+            KirigamiSettings.ConfigurationModule {
+                moduleId: "opening"
+                text: i18nc("@action:button", "Opening Documents")
+                icon.name: "window-new"
+                page: () => Qt.createComponent("io.github.n4n0gh.indeks", "PreviewSettingsPage")
             },
             KirigamiSettings.ConfigurationModule {
                 moduleId: "panels"

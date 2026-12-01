@@ -27,6 +27,13 @@ start out fitted to the view. The size of text is remembered.
 application. *Open With…* lets you choose another one. *Show in File Manager* shows the file
 in its folder.
 
+**In a window of its own.** *Open in Preview Window* (`Shift+Return`) shows the document in
+a window of Indeks beside the main window; see *The Window → Preview windows*.
+
+**A double click** on a document in the list, or `Enter`, does one of these two: it opens
+the document in its usual application, or in a preview window. Which, you choose under
+*Settings → Opening Documents*. At first it is the application.
+
 ## Plain text and source code
 
 Text files are shown as text. Source code and data files get line numbers and syntax colours.

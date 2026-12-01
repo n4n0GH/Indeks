@@ -379,6 +379,10 @@ void App::setupActions()
             openExternally(id);
         }
     });
+    // In a window of Indeks' own that shows the document as the preview does; one for each.
+    addAction(u"doc_open_window"_s, i18nc("@action", "Open in Preview Window"), u"window-new"_s, Qt::SHIFT | Qt::Key_Return, [this] {
+        openInWindows(m_documents->selection());
+    });
     addAction(u"doc_open_with"_s, i18nc("@action", "Open With…"), u"document-open"_s, {}, [this] {
         openWith(selection());
     });
@@ -861,31 +865,13 @@ void App::updateActions()
     if (QAction *open = action(u"doc_open"_s)) {
         open->setEnabled(any);
         // Says where the document will open: the application the desktop uses for its type.
-        // Several documents only get a name if they all go to the same one.
-        QString application;
-        if (ids.size() <= 200) {
-            QSet<QString> types;
-            for (qint64 id : ids) {
-                const Document doc = Store::document(id);
-                // A website goes to the browser, not to what opens files of its type.
-                types.insert(doc.kind == Kind::Website && !m_library->webAddress(id).isEmpty() ? u"x-scheme-handler/https"_s : doc.mimeType);
-            }
-            for (const QString &type : std::as_const(types)) {
-                const KService::Ptr service = KApplicationTrader::preferredService(type);
-                // Indeks itself as the default would mean opening the document where it is.
-                const QString name = service && service->desktopEntryName() != QGuiApplication::desktopFileName() ? service->name() : QString();
-                if (name.isEmpty() || (!application.isEmpty() && name != application)) {
-                    application.clear();
-                    break;
-                }
-                application = name;
-            }
-        }
+        const QString application = applicationFor(ids);
         open->setText(!any                        ? i18nc("@action", "Open File")
                           : application.isEmpty() ? i18nc("@action", "Open in Default Application")
                                                   : i18nc("@action %1 is the name of an application", "Open in %1", application));
     }
     enable(u"doc_open_with"_s, any);
+    enable(u"doc_open_window"_s, any);
     enable(u"doc_copy_address"_s, single && current.kind == Kind::Website && !m_library->webAddress(current.id).isEmpty());
     enable(u"doc_show"_s, single && current.url.isLocalFile());
     enable(u"doc_copy_location"_s, single);
@@ -1482,6 +1468,88 @@ void App::handleArguments(const QStringList &arguments, const QString &workingDi
     }
     addFolders(folders);
     Q_EMIT raiseWindow();
+}
+
+QString App::applicationFor(const QList<qint64> &ids) const
+{
+    // Several documents only get a name if they all go to the same application.
+    QString application;
+    if (ids.size() > 200) {
+        return application;
+    }
+    QSet<QString> types;
+    for (qint64 id : ids) {
+        const Document doc = Store::document(id);
+        // A website goes to the browser, not to what opens files of its type.
+        types.insert(doc.kind == Kind::Website && !m_library->webAddress(id).isEmpty() ? u"x-scheme-handler/https"_s : doc.mimeType);
+    }
+    for (const QString &type : std::as_const(types)) {
+        const KService::Ptr service = KApplicationTrader::preferredService(type);
+        // Indeks itself as the default would mean opening the document where it is.
+        const QString name = service && service->desktopEntryName() != QGuiApplication::desktopFileName() ? service->name() : QString();
+        if (name.isEmpty() || (!application.isEmpty() && name != application)) {
+            return {};
+        }
+        application = name;
+    }
+    return application;
+}
+
+QStringList App::shortcutsOf(const QString &actionName)
+{
+    QStringList keys;
+    if (const QAction *command = action(actionName)) {
+        const QList<QKeySequence> shortcuts = command->shortcuts();
+        for (const QKeySequence &shortcut : shortcuts) {
+            if (!shortcut.isEmpty()) {
+                keys.append(shortcut.toString(QKeySequence::PortableText));
+            }
+        }
+    }
+    return keys;
+}
+
+QString App::openText(qint64 documentId) const
+{
+    const QString application = applicationFor({documentId});
+    return application.isEmpty() ? i18nc("@action", "Open in Default Application")
+                                 : i18nc("@action %1 is the name of an application", "Open in %1", application);
+}
+
+void App::openInWindows(const QList<qint64> &ids)
+{
+    // A window each. Not for a whole list that happens to be selected: nobody wants a
+    // hundred windows, and nobody could get rid of them again.
+    if (ids.size() > MaxPreviewWindowsAtOnce) {
+        Q_EMIT passiveMessage(i18ncp("@info",
+                                     "No more than %1 document is opened in a window at once.",
+                                     "No more than %1 documents are opened in windows at once.",
+                                     MaxPreviewWindowsAtOnce));
+        return;
+    }
+    for (qint64 id : ids) {
+        if (Store::document(id).isValid()) {
+            Q_EMIT previewWindowRequested(id);
+        }
+    }
+}
+
+void App::activateDocument(qint64 documentId)
+{
+    if (Config::self()->doubleClickOpensWindow()) {
+        openInWindows({documentId});
+    } else {
+        openExternally(documentId);
+    }
+}
+
+void App::activateSelection()
+{
+    if (Config::self()->doubleClickOpensWindow()) {
+        openInWindows(m_documents->selection());
+    } else if (QAction *open = action(u"doc_open"_s)) {
+        open->trigger();
+    }
 }
 
 void App::openExternally(qint64 documentId)

@@ -76,6 +76,16 @@ Scanned pages*.
 
 See *Organising → To-dos in the calendar*.
 
+## Opening Documents
+
+- **A double click on a document opens it:** *In the application for its kind of file*, as
+  a file manager would, or *In a preview window of Indeks*. At first it is the application.
+  `Enter` in the list does the same as a double click.
+
+Whichever you choose, the other is at hand: *Open File* (`Ctrl+Return`) opens the selected
+documents in their applications, *Open in Preview Window* (`Shift+Return`) in windows of
+Indeks. See *The Window → Preview windows*.
+
 ## Panels
 
 - **Hide the tab bar where there is only one view:** An area of the sidebar or the side

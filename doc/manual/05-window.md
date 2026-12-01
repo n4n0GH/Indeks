@@ -195,7 +195,8 @@ to rows and columns. Indeks remembers which it was.
   *Larger Thumbnails* and *Smaller Thumbnails*. The tiles share the width of the grid.
 - **Sorting:** The *Sort By* menu of the bar.
 - **Everything else is as in the list:** selecting with the mouse and the arrow keys, which
-  move left, right, up and down here, the context menu, dragging, a double click to open.
+  move left, right, up and down here, the context menu, dragging, a double click to open
+  (see *Settings → Opening Documents* for where it opens).
   The marks for pinned, annotated and missing documents stand at the upper right corner of
   a tile. A mailbox has a button at its upper left corner that shows and hides its messages.
 - **A name that is cut short** is shown in full when the pointer rests on the tile.
@@ -248,6 +249,40 @@ Pages and pictures can be turned with a right-click on them, or with *Turn Page 
 pages*.
 
 Buttons that do not fit move into a menu at the end of the bar.
+
+### Preview windows
+
+A document can also be shown in a window of its own, beside the main window: for looking at
+several documents at once, or for working without the preview in the main window at all
+(*No Preview*).
+
+![A document in a preview window](images/preview-window.png)
+
+- **Opening one:** *Open in Preview Window* (`Shift+Return`), in the context menu of a
+  document and in the command bar. A double click and `Enter` do the same if you say so
+  under *Settings → Opening Documents*.
+- **One window for each document.** Several selected documents open a window each, up to
+  ten at a time. A document that has a window already gets that window brought to the
+  front.
+- **The bar** is that of the preview, and does all it does there: *Draw on Document* or
+  *Edit Text*, *Add Note…* with *Add Sticky*, what the viewer offers, *Show Unformatted*,
+  the zoom. Before these stand three buttons more:
+  - *Open in …* opens the document in its usual application.
+  - *New To-Do…* writes down a to-do about this document.
+  - The magnifying glass opens *Find in Document* beside the page, which is what the *Find*
+    tab of the side panel is in the main window.
+- **Keys** are those of the main window: `Ctrl+E` to draw or write, `Ctrl+Shift+M` for a
+  note, `Ctrl+D` to find, `F3` and `Shift+F3` to step through what was found, `Ctrl++`,
+  `Ctrl+-` and `Ctrl+0` to zoom, `Ctrl+U`, `Ctrl+R`, `Ctrl+Return`. `Ctrl+W` closes the
+  window.
+- **What you do in a preview window is done to the document**, as in the main window:
+  drawings, notes and changed text are there wherever the document is shown next.
+- **Size:** A new window opens as large as the last one you closed.
+- **Closing the main window** closes the preview windows with it, and so does opening
+  another database. A window whose document leaves the index closes by itself.
+
+> **Note:** Work on a document in one place at a time. Text that is being written in a
+> preview window and in the main window at once is saved by whichever finishes last.
 
 ## Side panel
 

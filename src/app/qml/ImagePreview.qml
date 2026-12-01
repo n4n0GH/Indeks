@@ -296,6 +296,18 @@ ColumnLayout {
                         Component.onCompleted: strokes = App.library.ink(root.documentId, 0)
                         onEdited: App.library.setInk(root.documentId, 0, strokes)
 
+                        // What is drawn on the picture elsewhere, in a preview window for
+                        // one, shows here too, unless this is being drawn on itself.
+                        Connections {
+                            target: App.library
+                            enabled: !root.drawing
+                            function onDocumentChanged(id: real): void {
+                                if (id === root.documentId) {
+                                    ink.strokes = App.library.ink(root.documentId, 0);
+                                }
+                            }
+                        }
+
                         HoverHandler {
                             enabled: root.drawing
                             cursorShape: Qt.CrossCursor

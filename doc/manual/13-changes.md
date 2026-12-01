@@ -10,6 +10,15 @@ chapters before this one always describe the version named on the cover.
 
 ## Since version 0.9.0
 
+- **Preview windows:** *Open in Preview Window* (`Shift+Return`) shows a document in a
+  window of its own beside the main window, one window for each document. The window has
+  the bar of the preview and does all the preview does: drawing, editing text, notes,
+  finding, zooming, turning pages. Its bar also has *Open in …* for the document's usual
+  application and *New To-Do…*. See *The Window → Preview windows*.
+- **What a double click does is yours to say:** Under *Settings → Opening Documents*, a
+  double click on a document, and `Enter`, open it in its usual application, as before, or
+  in a preview window.
+
 - **Show in File Manager** for locations: The context menu of a location opens its folder
   in the file manager of your system; on *Local Storage*, the folder in which the database
   keeps the documents stored in Indeks. In the command bar it is *Show Selected Location in

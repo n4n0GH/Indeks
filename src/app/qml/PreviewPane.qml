@@ -8,10 +8,29 @@ import org.kde.kirigami as Kirigami
 
 // The preview below the file browser. Picks a viewer that fits the selected document and
 // fetches the content first if it lives on a remote server.
+//
+// There is one of these in the window, which shows the document that is selected there and
+// is what the application's commands for the preview act on. And there is one in every
+// preview window (PreviewWindow), `standalone`: it shows the one document it was given
+// (`fixedDocumentId`), tells the application nothing about itself, and has commands of its
+// own for what the application's commands do to the selection.
 QQC2.Pane {
     id: root
 
     required property Actions actions
+    /** Whether this is the preview of a preview window. */
+    property bool standalone: false
+    /** In a preview window: the document it shows. */
+    property real fixedDocumentId: 0
+    /** The words the document was found by, to be marked in it. */
+    property var searchTerms: App.documents.searchTerms
+
+    /** In a preview window: what its bar has besides, after opening and the to-do. */
+    property list<Kirigami.Action> extraActions
+
+    /** In a preview window: a note on the document, or a to-do about it, is asked for. */
+    signal noteRequested()
+    signal todoRequested()
     /**
      * How high the bar across the top is to be, so that it is as high as the bars beside it;
      * what it would take by itself is naturalBarHeight.
@@ -19,7 +38,7 @@ QQC2.Pane {
     property real barHeight: 0
     readonly property real naturalBarHeight: previewBar.implicitHeight
 
-    readonly property real documentId: App.documents.selectionCount === 1 ? App.documents.currentId : 0
+    readonly property real documentId: standalone ? fixedDocumentId : App.documents.selectionCount === 1 ? App.documents.currentId : 0
 
     // What the viewer currently shows. Changed only together with the viewer itself.
     property real shownId: 0
@@ -38,6 +57,106 @@ QQC2.Pane {
     property real drawWidth: 3
 
     readonly property bool drawable: shownKind === "pdf" || shownKind === "image" || shownKind === "office"
+    /** Whether what is shown is text that can be written in. */
+    readonly property bool textual: shownKind === "text" && viewer.status === Loader.Ready && typeof viewer.item?.startEditing === "function"
+
+    // Drawing is something the window is in or not, for the document that is selected
+    // there (App.annotating); a preview window is in it by itself.
+    property bool ownDrawing: false
+    readonly property bool drawing: standalone ? ownDrawing && drawable : App.annotating
+    function setDrawing(on: bool): void {
+        if (!standalone) {
+            App.annotating = on;
+            return;
+        }
+        if (on && drawable) {
+            // On Indeks' own copy, made now and not at the first stroke; see
+            // App::setAnnotating().
+            App.library.ensureLocalCopy(documentId);
+        }
+        ownDrawing = on && drawable;
+    }
+    /** Whether the document is being worked on: drawn on, or written in. */
+    readonly property bool working: drawing || (viewer.item?.editing ?? false)
+    /** What the one command for working on the document does; see the action doc_edit. */
+    function toggleWork(): void {
+        if (drawable) {
+            setDrawing(!drawing);
+        } else if (viewer.item?.editing) {
+            finishEditing();
+        } else if (textual) {
+            startEditing();
+        }
+    }
+
+    // The commands of a preview window, which do to its document what the application's
+    // do to the selection; see PreviewToolBar.
+    readonly property Kirigami.Action openAction: standalone ? ownOpen : actions.open
+    readonly property Kirigami.Action copyAddressAction: standalone ? ownCopyAddress : actions.copyAddress
+    readonly property Kirigami.Action revertAction: standalone ? ownRevert : wrappedRevert
+
+    Kirigami.Action {
+        id: ownOpen
+
+        text: root.shownId > 0 ? App.openText(root.shownId) : i18nc("@action", "Open in Default Application")
+        icon.name: "document-open-symbolic"
+        enabled: root.shownId > 0
+        onTriggered: App.openExternally(root.documentId)
+    }
+    Kirigami.Action {
+        id: ownTodo
+
+        text: i18nc("@action", "New To-Do…")
+        icon.name: "task-new"
+        tooltip: i18nc("@info:tooltip", "Write down something to do about this document")
+        enabled: root.shownId > 0
+        onTriggered: root.todoRequested()
+    }
+    Kirigami.Action {
+        id: ownEdit
+
+        text: root.drawable ? i18nc("@action", "Draw on Document") : root.textual ? i18nc("@action", "Edit Text") : i18nc("@action", "Edit")
+        icon.name: root.drawable ? "draw-freehand" : "document-edit"
+        enabled: root.drawable || root.textual || root.working
+        checkable: true
+        checked: root.working
+        onTriggered: {
+            root.toggleWork();
+            // Checked says whether it is being worked on, which a click alone does not.
+            checked = Qt.binding(() => root.working);
+        }
+    }
+    Kirigami.Action {
+        id: ownNote
+
+        text: i18nc("@action", "Add Note…")
+        icon.name: "note"
+        enabled: root.shownId > 0
+        onTriggered: root.noteRequested()
+    }
+    Kirigami.Action {
+        id: ownCopyAddress
+
+        text: i18nc("@action", "Copy Web Address")
+        icon.name: "edit-copy"
+        onTriggered: App.copyText(App.library.webAddress(root.documentId))
+    }
+    Kirigami.Action {
+        id: ownRevert
+
+        text: i18nc("@action:button", "Discard Copy")
+        icon.name: "document-revert"
+        onTriggered: {
+            root.setDrawing(false);
+            App.library.discardLocalCopy(root.documentId);
+        }
+    }
+    Kirigami.Action {
+        id: wrappedRevert
+
+        fromQAction: App.action("doc_revert")
+        text: i18nc("@action:button", "Discard Copy")
+    }
 
     // How large text is shown. Unlike the zoom of a picture or a page, which starts out
     // fitted to the view for each of them, this is the reader's and stays.
@@ -296,6 +415,7 @@ QQC2.Pane {
     // Lets the Edit action show whether a text is being edited.
     Binding {
         target: App
+        when: !root.standalone
         property: "textEditing"
         value: viewer.item?.editing ?? false
     }
@@ -303,31 +423,37 @@ QQC2.Pane {
     // Lets the actions for the preview know what there is to act on.
     Binding {
         target: App
+        when: !root.standalone
         property: "previewZoomable"
         value: viewer.item?.zoomable ?? false
     }
     Binding {
         target: App
+        when: !root.standalone
         property: "previewTurnable"
         value: viewer.item?.turnable ?? false
     }
     Binding {
         target: App
+        when: !root.standalone
         property: "rawViewAvailable"
         value: viewer.item?.rawAvailable ?? false
     }
     Binding {
         target: App
+        when: !root.standalone
         property: "rawViewText"
         value: viewer.item?.rawText ?? ""
     }
     Binding {
         target: App
+        when: !root.standalone
         property: "tableShown"
         value: viewer.item?.table ?? false
     }
     Binding {
         target: App
+        when: !root.standalone
         property: "rawView"
         value: viewer.item?.raw ?? false
     }
@@ -346,7 +472,7 @@ QQC2.Pane {
     Connections {
         target: App.documents
         function onSelectionChanged(): void {
-            if (root.documentId <= 0) {
+            if (!root.standalone && root.documentId <= 0) {
                 root.reload();
             }
         }
@@ -418,7 +544,7 @@ QQC2.Pane {
         TextPreview {
             documentId: root.shownId
             info: root.shownInfo
-            searchTerms: App.documents.searchTerms
+            searchTerms: root.searchTerms
             textZoom: root.textZoom
             onZoomRequested: zoom => root.textZoom = zoom
         }
@@ -430,8 +556,8 @@ QQC2.Pane {
         PdfPreview {
             documentId: root.shownId
             source: root.shownSource
-            searchTerms: App.documents.searchTerms
-            drawing: App.annotating
+            searchTerms: root.searchTerms
+            drawing: root.drawing
             drawTool: root.drawTool
             drawColor: root.drawColor
             drawWidth: root.drawWidth
@@ -447,10 +573,10 @@ QQC2.Pane {
         ImagePreview {
             documentId: root.shownId
             source: root.shownSource
-            searchTerms: App.documents.searchTerms
+            searchTerms: root.searchTerms
             rawAvailable: root.hasRecognizedText
             rawText: root.recognizedText
-            drawing: App.annotating
+            drawing: root.drawing
             drawTool: root.drawTool
             drawColor: root.drawColor
             drawWidth: root.drawWidth
@@ -548,12 +674,7 @@ QQC2.Pane {
                     }
                     return i18nc("@info", "This is the text of the document without its formatting. Open it in its own application to see it in full.");
                 }
-                actions: [
-                    Kirigami.Action {
-                        fromQAction: App.action("doc_open")
-                        visible: root.shownKind !== "unavailable" && !root.recognizedShown
-                    }
-                ]
+                actions: root.shownKind !== "unavailable" && !root.recognizedShown ? [root.openAction] : []
             }
 
             QQC2.ScrollView {
@@ -618,11 +739,19 @@ QQC2.Pane {
             Layout.preferredHeight: root.barHeight > 0 ? root.barHeight : implicitHeight
             actions: root.actions
             view: viewer.status === Loader.Ready ? viewer.item : null
+            standalone: root.standalone
+            editAction: root.standalone ? ownEdit : root.actions.edit
+            noteAction: root.standalone ? ownNote : root.actions.note
+            leadingActions: root.standalone ? [ownOpen, ownTodo].concat(Array.from(root.extraActions)) : []
+            onRawToggled: root.toggleRaw()
+            onZoomInRequested: root.zoomIn()
+            onZoomOutRequested: root.zoomOut()
+            onZoomResetRequested: root.zoomReset()
         }
 
         DrawToolBar {
             Layout.fillWidth: true
-            visible: App.annotating && root.drawable
+            visible: root.drawing && root.drawable
             tool: root.drawTool
             penColor: root.drawColor
             penWidth: root.drawWidth
@@ -632,7 +761,7 @@ QQC2.Pane {
             onUndoRequested: if (viewer.item && viewer.item.undoStroke) {
                 viewer.item.undoStroke();
             }
-            onDoneRequested: App.annotating = false
+            onDoneRequested: root.setDrawing(false)
         }
 
         Kirigami.InlineMessage {
@@ -641,12 +770,7 @@ QQC2.Pane {
             visible: (root.shownInfo.hasLocalCopy ?? false) && root.shownKind !== "none" && root.shownKind !== "multiple" && root.shownKind !== "loading"
             type: Kirigami.MessageType.Information
             text: i18nc("@info", "You are looking at Indeks' own copy of this document. The original file is unchanged.")
-            actions: [
-                Kirigami.Action {
-                    fromQAction: App.action("doc_revert")
-                    text: i18nc("@action:button", "Discard Copy")
-                }
-            ]
+            actions: [root.revertAction]
         }
 
         Loader {
@@ -679,7 +803,7 @@ QQC2.Pane {
                 icon.name: root.shownInfo.icon ?? "unknown"
                 text: root.shownInfo.name ?? ""
                 explanation: i18nc("@info:placeholder", "Indeks cannot show documents of the type “%1”.", root.shownInfo.mimeComment ?? "")
-                helpfulAction: root.actions.open
+                helpfulAction: root.openAction
             }
 
             // A website is its address: there is nothing of the page itself to show.
@@ -720,11 +844,11 @@ QQC2.Pane {
                     spacing: Kirigami.Units.smallSpacing
 
                     QQC2.Button {
-                        action: root.actions.open
+                        action: root.openAction
                     }
                     QQC2.Button {
                         visible: website.address.length > 0
-                        action: root.actions.copyAddress
+                        action: root.copyAddressAction
                     }
                 }
             }

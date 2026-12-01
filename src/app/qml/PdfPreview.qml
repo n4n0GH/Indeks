@@ -469,6 +469,19 @@ ColumnLayout {
                             App.library.setInk(root.documentId, pageItem.index, strokes);
                         }
 
+                        // The document may be drawn on elsewhere at the same time: in a
+                        // preview window, or in the window while this is one. What is
+                        // drawn there shows here, unless this is being drawn on itself.
+                        Connections {
+                            target: App.library
+                            enabled: !root.drawing
+                            function onDocumentChanged(id: real): void {
+                                if (id === root.documentId) {
+                                    ink.strokes = App.library.ink(root.documentId, pageItem.index);
+                                }
+                            }
+                        }
+
                         HoverHandler {
                             enabled: root.drawing
                             cursorShape: Qt.CrossCursor

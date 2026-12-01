@@ -127,6 +127,20 @@
             <min>0.1</min>
             <max>0.9</max>
         </entry>
+        <entry name="doubleClickOpensWindow" type="Bool">
+            <label>Whether a double click on a document opens it in a preview window of Indeks, and not in the application for its kind of file.</label>
+            <default>false</default>
+        </entry>
+        <entry name="previewWindowWidth" type="Int">
+            <label>How wide a preview window is opened; 0 for the size Indeks starts them with.</label>
+            <default>0</default>
+            <min>0</min>
+        </entry>
+        <entry name="previewWindowHeight" type="Int">
+            <label>How high a preview window is opened; 0 for the size Indeks starts them with.</label>
+            <default>0</default>
+            <min>0</min>
+        </entry>
         <entry name="previewVisible" type="Bool">
             <default>true</default>
         </entry>

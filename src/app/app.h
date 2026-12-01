@@ -220,6 +220,23 @@ public:
     void handleArguments(const QStringList &arguments, const QString &workingDirectory);
 
     Q_INVOKABLE void openExternally(qint64 documentId);
+    /**
+     * What a double click on a document does, which is the user's to say (the setting
+     * doubleClickOpensWindow): opens it in the application for its kind of file, or in a
+     * preview window of Indeks (previewWindowRequested()).
+     */
+    Q_INVOKABLE void activateDocument(qint64 documentId);
+    /** The same for the documents that are selected: what Enter does in the list. */
+    Q_INVOKABLE void activateSelection();
+    /**
+     * The keys of one of the application's commands, as the user set them: for a preview
+     * window, which does by itself what the command does in the main window.
+     */
+    Q_INVOKABLE QStringList shortcutsOf(const QString &actionName);
+    /** What a button is called that opens a document outside Indeks: "Open in Okular". */
+    Q_INVOKABLE QString openText(qint64 documentId) const;
+    /** More documents than this are not opened in windows of their own in one go. */
+    static constexpr int MaxPreviewWindowsAtOnce = 10;
     /** Lets the user pick the application to open the documents with. */
     Q_INVOKABLE void openWith(const QVariantList &documentIds);
     Q_INVOKABLE void showInFileManager(qint64 documentId);
@@ -325,6 +342,11 @@ public:
     void showLocation();
 
 Q_SIGNALS:
+    /**
+     * A document is to be shown in a preview window of its own; the window (Main.qml) makes
+     * one, or brings up the one that shows the document already.
+     */
+    void previewWindowRequested(qint64 documentId);
     /** The user chose an icon in the dialog chooseIcon() showed: its name in the icon theme. */
     void iconChosen(const QString &name);
     /** The window is asked to do something that needs a dialog or the preview. */
@@ -355,6 +377,9 @@ private:
                        bool checked,
                        const std::function<void(bool)> &handler);
     void updateActions();
+    /** The name of the application the documents open in, if it is one for all of them. */
+    QString applicationFor(const QList<qint64> &ids) const;
+    void openInWindows(const QList<qint64> &ids);
     /** Marks which of the three choices for the preview is the one that holds. */
     void syncPreviewChoice();
     void syncDocumentView();

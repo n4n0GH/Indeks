@@ -21,12 +21,32 @@ import org.kde.kirigami as Kirigami
 //                  property placingNote, which has the next click put one down, and drawing
 //   rawAvailable   whether it lays the document out for reading and can show it as it is in
 //                  the file instead; if so also the property raw and rawText, what to call that
+//
+// The bar is the same in the window and in a preview window (PreviewWindow). What differs is
+// whose commands it shows: in the window the application's own, which act on the document
+// that is selected there and have their shortcuts; in a preview window those of that
+// window's preview (`standalone`), which act on the one document it shows. The preview
+// (PreviewPane) hands over the commands for working on the document, and is asked for the
+// rest with the signals below.
 QQC2.ToolBar {
     id: root
 
     required property Actions actions
     /** The viewer that shows the document; none while there is nothing to show. */
     property Item view: null
+    /** Whether this is the bar of a preview window, and not of the preview in the window. */
+    property bool standalone: false
+    /** Working on the document, and taking a note on it. */
+    property Kirigami.Action editAction: actions.edit
+    property Kirigami.Action noteAction: actions.note
+    /** What stands before those: nothing in the window. */
+    property list<Kirigami.Action> leadingActions
+
+    /** In a preview window: what its preview is asked to do. */
+    signal rawToggled()
+    signal zoomInRequested()
+    signal zoomOutRequested()
+    signal zoomResetRequested()
 
     readonly property bool zoomable: view?.zoomable ?? false
     readonly property var viewActions: view?.viewActions ?? []
@@ -58,7 +78,13 @@ QQC2.ToolBar {
             // Editing and noting are done here, in the preview, so this is where they are
             // asked for. They are the application's own actions, shortcuts and all.
             // Where notes can be stuck to a place, the one button for notes asks which kind.
-            actions: [root.actions.edit, root.stickyAvailable ? noteMenu : root.actions.note].concat(root.viewActions, [rawAction, divider, zoomOutAction, zoomLevelAction, zoomInAction])
+            actions: Array.from(root.leadingActions).concat([root.editAction, root.stickyAvailable ? noteMenu : root.noteAction], root.viewActions, [
+                root.standalone ? ownRawAction : rawAction,
+                divider,
+                root.standalone ? ownZoomOutAction : zoomOutAction,
+                zoomLevelAction,
+                root.standalone ? ownZoomInAction : zoomInAction
+            ])
         }
     }
 
@@ -67,14 +93,14 @@ QQC2.ToolBar {
 
         text: i18nc("@action:intoolbar opens a menu of the kinds of notes", "Add Note")
         icon.name: "note"
-        enabled: root.actions.note.enabled
+        enabled: root.noteAction.enabled
 
         Kirigami.Action {
             // The application's own action does the work; it is not handed over as it is,
             // because it has its place in the menus and keeps its shortcut there.
             text: i18nc("@action:inmenu a note on the document as a whole", "Add Note…")
             icon.name: "note"
-            onTriggered: root.actions.note.trigger()
+            onTriggered: root.noteAction.trigger()
         }
         Kirigami.Action {
             // Chosen once it waits for the click that puts the note down; chosen again, it
@@ -116,12 +142,49 @@ QQC2.ToolBar {
         tooltip: root.zoomable ? root.view.zoomResetText : ""
         enabled: root.zoomable && !root.view.zoomIsDefault
         displayHint: Kirigami.DisplayHint.KeepVisible
-        onTriggered: root.actions.zoomReset.trigger()
+        onTriggered: root.standalone ? root.zoomResetRequested() : root.actions.zoomReset.trigger()
     }
     Kirigami.Action {
         id: zoomInAction
 
         fromQAction: App.action("view_zoom_in")
         displayHint: Kirigami.DisplayHint.IconOnly | Kirigami.DisplayHint.KeepVisible
+    }
+
+    // The same three for a preview window, where they are its preview's and not the
+    // application's.
+    Kirigami.Action {
+        id: ownRawAction
+
+        text: root.view?.rawText ?? i18nc("@action:intoolbar", "Show Unformatted")
+        icon.name: "format-text-code"
+        visible: root.view?.rawAvailable ?? false
+        checkable: true
+        checked: root.view?.raw ?? false
+        onTriggered: {
+            root.rawToggled();
+            // Checked says how it is, whoever changed it.
+            checked = Qt.binding(() => root.view?.raw ?? false);
+        }
+    }
+    Kirigami.Action {
+        id: ownZoomOutAction
+
+        // Said as a tip and not as its text: where the bar has to put commands away, it
+        // gives the ones it keeps the room that is left, and would write this one out.
+        tooltip: i18nc("@action:intoolbar", "Zoom Out")
+        icon.name: "zoom-out"
+        enabled: root.zoomable
+        displayHint: Kirigami.DisplayHint.IconOnly | Kirigami.DisplayHint.KeepVisible
+        onTriggered: root.zoomOutRequested()
+    }
+    Kirigami.Action {
+        id: ownZoomInAction
+
+        tooltip: i18nc("@action:intoolbar", "Zoom In")
+        icon.name: "zoom-in"
+        enabled: root.zoomable
+        displayHint: Kirigami.DisplayHint.IconOnly | Kirigami.DisplayHint.KeepVisible
+        onTriggered: root.zoomInRequested()
     }
 }

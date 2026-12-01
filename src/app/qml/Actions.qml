@@ -32,6 +32,7 @@ Item {
 
     // Documents
     readonly property Kirigami.Action open: Wrapped { name: "doc_open" }
+    readonly property Kirigami.Action openInWindow: Wrapped { name: "doc_open_window" }
     readonly property Kirigami.Action openWith: Wrapped { name: "doc_open_with" }
     readonly property Kirigami.Action showInFileManager: Wrapped { name: "doc_show" }
     readonly property Kirigami.Action copyLocation: Wrapped { name: "doc_copy_location" }

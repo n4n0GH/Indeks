@@ -192,6 +192,38 @@ some hundred thousand documents and a second for the duplicates among them.
   (`m_refreshWanted`). Such a refresh, and every other one after a change, is `quiet`:
   `loading` stays false, nothing dims and nothing is said.
 
+## The preview, in the window and in windows of its own
+
+`PreviewPane` picks the viewer for a document and puts the bar (`PreviewToolBar`) above
+it. There is one in the main window and one in every preview window (`PreviewWindow`), and
+the difference between them is `standalone`:
+
+- **In the main window** it shows the document that is selected there, and the commands of
+  the bar are the application's actions (`doc_edit`, `doc_note`, `view_raw`, the zoom),
+  which act on that selection and carry the shortcuts. The pane tells `App` what its viewer
+  can do (`previewZoomable`, `rawViewAvailable`, …) so that those actions are enabled
+  rightly, and drawing is a state of the application (`App.annotating`).
+- **In a preview window** it shows the one document it was given (`fixedDocumentId`), tells
+  `App` nothing (the `Binding`s have `when: !standalone`), and has actions of its own that
+  do to its document what the application's do to the selection (`ownEdit`, `ownNote`,
+  `ownOpen`, `ownTodo`, `ownRevert`; drawing is `ownDrawing`). `PreviewToolBar` shows
+  whichever set it is handed (`editAction`, `noteAction`, `leadingActions`) and asks the
+  pane for the rest with signals.
+
+Nothing in a viewer knows which of the two it is in: a viewer gets its document, whether it
+is drawn on, and the words to mark, as properties.
+
+`Main.qml` makes the windows (`openPreviewWindow()`, on `App::previewWindowRequested`), one
+for a document, and closes them with the main window and when another database is opened.
+A `PreviewWindow` has what the main window has around its preview: a `FindPane`, the
+dialogs for a note and a to-do, and `Shortcut`s with the keys of the application's actions
+(`App::shortcutsOf()`), since those actions are the main window's. What a double click does
+is `App::activateDocument()`, by the setting `doubleClickOpensWindow`.
+
+Two views of one document do not know of each other. A view that is not being drawn on
+takes over what is drawn elsewhere (`Library::documentChanged`); text that is written in
+two places at once is saved by whichever finishes last.
+
 ## Searching within a document
 
 The *Find* tab of the side panel (`FindPane`) searches the document that is shown in the

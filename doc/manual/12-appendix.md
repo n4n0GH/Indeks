@@ -77,6 +77,8 @@ All shortcuts can be changed under *Configure Keyboard Shortcuts…*.
 | Keys | Command |
 | --- | --- |
 | `Ctrl+Return` | Open File |
+| `Shift+Return` | Open in Preview Window |
+| `Return`, double click | Open the document as chosen under *Settings → Opening Documents* |
 | `Ctrl+T` | Add Tag… |
 | `Ctrl+G` | Add to Group… |
 | `Ctrl+Shift+F` | Pin or unpin |
@@ -132,6 +134,8 @@ Every command is in the command bar. This list says what each one does.
 
 - **Open File**, **Open With…:** Open the document in another application. A website opens
   in the browser.
+- **Open in Preview Window:** Shows each selected document in a window of its own, beside
+  the main window. See *The Window → Preview windows*.
 - **Show in File Manager:** Shows the file in its folder.
 - **Copy Location:** Copies the path or address of the document.
 - **Copy Web Address:** Copies the address a website holds.

@@ -19,6 +19,12 @@ QQC2.Pane {
     required property Actions actions
     /** The preview whose document is searched. */
     required property PreviewPane preview
+    /**
+     * To the place before and to the next one: in the window the application's commands,
+     * which mean its preview; a preview window gives its own.
+     */
+    property Kirigami.Action previousAction: actions.findPrevious
+    property Kirigami.Action nextAction: actions.findNext
     /** What is typed into the field: what the preview is to find while this pane is in view. */
     readonly property alias text: field.text
 
@@ -104,7 +110,7 @@ QQC2.Pane {
                     visible: !root.preview.findAvailable
                 }
                 QQC2.ToolButton {
-                    action: root.actions.findPrevious
+                    action: root.previousAction
                     display: QQC2.AbstractButton.IconOnly
                     enabled: root.count > 0
 
@@ -113,7 +119,7 @@ QQC2.Pane {
                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
                 }
                 QQC2.ToolButton {
-                    action: root.actions.findNext
+                    action: root.nextAction
                     display: QQC2.AbstractButton.IconOnly
                     enabled: root.count > 0
 

@@ -749,8 +749,9 @@ QQC2.Pane {
                             }
                             event.accepted = true;
                         }
-                        Keys.onReturnPressed: root.actions.open.trigger()
-                        Keys.onEnterPressed: root.actions.open.trigger()
+                        // What a double click does; see App.activateDocument().
+                        Keys.onReturnPressed: App.activateSelection()
+                        Keys.onEnterPressed: App.activateSelection()
 
                         // Reloads replace the whole list; stay where the user was.
                         property real savedContentY: 0
@@ -992,7 +993,7 @@ QQC2.Pane {
                                     list.forceActiveFocus();
                                     root.selectRow(row.index, point.modifiers);
                                 }
-                                onDoubleTapped: App.openExternally(row.documentId)
+                                onDoubleTapped: App.activateDocument(row.documentId)
                             }
                             TapHandler {
                                 acceptedButtons: Qt.RightButton
@@ -1087,8 +1088,9 @@ QQC2.Pane {
                             }
                             event.accepted = true;
                         }
-                        Keys.onReturnPressed: root.actions.open.trigger()
-                        Keys.onEnterPressed: root.actions.open.trigger()
+                        // What a double click does; see App.activateDocument().
+                        Keys.onReturnPressed: App.activateSelection()
+                        Keys.onEnterPressed: App.activateSelection()
 
                         // Ctrl and the wheel make the thumbnails larger and smaller, as in a
                         // file manager.
@@ -1292,7 +1294,7 @@ QQC2.Pane {
                                     tiles.forceActiveFocus();
                                     root.selectRow(tile.index, point.modifiers);
                                 }
-                                onDoubleTapped: App.openExternally(tile.documentId)
+                                onDoubleTapped: App.activateDocument(tile.documentId)
                             }
                             TapHandler {
                                 acceptedButtons: Qt.RightButton
@@ -1512,6 +1514,7 @@ QQC2.Pane {
         onAboutToShow: scriptMenu.scripts = App.library.scripts()
 
         QQC2.MenuItem { action: root.actions.open }
+        QQC2.MenuItem { action: root.actions.openInWindow }
         QQC2.MenuItem { action: root.actions.openWith }
         QQC2.MenuItem { action: root.actions.showInFileManager }
         QQC2.MenuItem { action: root.actions.copyLocation }
