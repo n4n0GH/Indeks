@@ -241,7 +241,8 @@ of it stands.
   reads the scan again and stores the words alone (`Indexing::recognizeLayout()`; the text
   in the index is not touched), and `Library::recognizedLayoutChanged()` says when they are
   there. Nothing is read again that nobody looks at: going through every scan of a large
-  database would take hours.
+  database would take hours. If a page turns out to stand the wrong way round then, what
+  it says is added to the text in the index, which had nothing of use from it.
 - **Selecting and finding.** `RecognizedText` does on the words what `PdfText` does on the
   text of a PDF, by the same names (`selectBetween()`, `selectWordAt()`, `selectPage()`,
   `text`, `geometry`), and what `PdfSearchModel` does for finding (`findText`, `findCount`,
@@ -252,6 +253,24 @@ of it stands.
   to leave those alone (`ownTextPages`), so that a PDF of scans and other pages has every
   place once. Places are scaled to the size the page is shown at by the `scale` of the
   `ShapePath`.
+- **Pages the wrong way round.** A scan is easily put in on its head or on its side. Where
+  Tesseract has the data for it (`osd`, `Ocr::canTellOrientation()`), `Ocr::recognizeAll()`
+  first asks of each image how it stands (`--psm 0`, `parseOrientation()`). One that
+  seems to be turned is read twice, turned and as it is, and the turn is taken only if the
+  turned reading has clearly more certainty (`parseLayout()`, which counts the letters of
+  words that are wider than high, weighed by confidence). Both halves of that matter:
+  a page on its head reads as nonsense, but a page on its side Tesseract reads just as
+  well as an upright one, only that its words stand on end. The turn (90, 180 or 270
+  degrees clockwise) is kept with the words of the page (`recognized_words.turn`,
+  `Store::pageTurns()`), and the words are kept where they stand on the upright page, so
+  that lines run from left to right for whoever selects in them.
+- **Showing a turned page.** The viewers turn the item that is the page (`rotation`), with
+  all that lies on it: the picture, the marks, the drawing, the notes. Everything on a page
+  is placed in the page as it is in the file, so drawings and notes need to know nothing,
+  and the same drawing fits the file in any other program. `RecognizedText` alone goes
+  between the two (`Ocr::uprightPlace()`, `placeOnPage()`): it takes and gives places on
+  the page as it is, and keeps its words upright. `StickyNotes` turns its notes back so
+  that they stand upright (`turn`). Thumbnails do not know of turns.
 - **The recognised text as text.** *Show Recognized Text* is the viewer's raw view
   (`rawAvailable`, `rawText`), which `PreviewPane` answers itself for a scan: it shows the
   text of the index in the viewer for stored text (`recognizedShown`). `App.rawViewText`

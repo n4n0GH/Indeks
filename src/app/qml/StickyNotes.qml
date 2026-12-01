@@ -25,6 +25,11 @@ Item {
     property var notes: []
     /** The next click on the page puts a new note there. */
     property bool placing: false
+    /**
+     * By how many degrees the page is shown turned, clockwise. This is turned with it; the
+     * notes themselves stay upright.
+     */
+    property int turn: 0
     /** Whether notes can be worked with right now; not while the page is being drawn on. */
     property bool active: true
 
@@ -105,6 +110,7 @@ Item {
             width: root.size
             height: root.size
             radius: 2
+            rotation: -root.turn
             color: root.paper
             border.width: 1
             border.color: root.edge

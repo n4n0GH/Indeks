@@ -11,6 +11,7 @@
 #include <QColorSpace>
 #include <QThread>
 #include <QTemporaryDir>
+#include <QTransform>
 #include <QProcessEnvironment>
 #include <QFile>
 #include <QDir>
@@ -42,6 +43,10 @@ constexpr int PageTimeoutMs = 180000;
 constexpr double PdfRenderDpi = 200.0;
 constexpr int MinTextEdge = 12;
 constexpr qint64 MinTextArea = 64 * 64;
+/** Below this, what tesseract says about how a page stands is not looked into further. */
+constexpr double MinOrientationConfidence = 2.0;
+/** How much more must be read from a page that is turned than from the page as it is. */
+constexpr double TurnedMustBeBetter = 1.5;
 
 QString tesseractPath()
 {
@@ -55,34 +60,85 @@ bool isAvailable()
     return !tesseractPath().isEmpty();
 }
 
-QStringList installedLanguages()
+namespace
+{
+struct Installed {
+    QStringList languages;
+    bool orientation = false; ///< the data for telling how a page stands is there
+};
+
+Installed installed()
 {
     static QMutex mutex;
-    static QStringList languages;
+    static Installed found;
     static bool loaded = false;
 
     QMutexLocker locker(&mutex);
     if (loaded || !isAvailable()) {
-        return languages;
+        return found;
     }
     loaded = true;
     QProcess process;
     process.start(tesseractPath(), {u"--list-langs"_s});
     if (!process.waitForFinished(10000)) {
         process.kill();
-        return languages;
+        return found;
     }
     const QStringList lines = QString::fromUtf8(process.readAllStandardOutput()).split(u'\n', Qt::SkipEmptyParts);
     for (const QString &line : lines) {
         const QString trimmed = line.trimmed();
-        // The first line is a heading that ends with a colon; "osd" is not a language.
-        if (trimmed.endsWith(u':') || trimmed.contains(u' ') || trimmed == "osd"_L1) {
+        // The first line is a heading that ends with a colon.
+        if (trimmed.endsWith(u':') || trimmed.contains(u' ')) {
             continue;
         }
-        languages.append(trimmed);
+        // "osd" is not a language: it is what tesseract tells with how a page stands.
+        if (trimmed == "osd"_L1) {
+            found.orientation = true;
+            continue;
+        }
+        found.languages.append(trimmed);
     }
-    languages.sort();
-    return languages;
+    found.languages.sort();
+    return found;
+}
+}
+
+QStringList installedLanguages()
+{
+    return installed().languages;
+}
+
+bool canTellOrientation()
+{
+    return installed().orientation;
+}
+
+QPointF uprightPlace(const QPointF &onPage, int turn)
+{
+    switch (turn) {
+    case 90:
+        return QPointF(1 - onPage.y(), onPage.x());
+    case 180:
+        return QPointF(1 - onPage.x(), 1 - onPage.y());
+    case 270:
+        return QPointF(onPage.y(), 1 - onPage.x());
+    default:
+        return onPage;
+    }
+}
+
+QRectF placeOnPage(const QRectF &upright, int turn)
+{
+    switch (turn) {
+    case 90:
+        return QRectF(upright.top(), 1 - upright.right(), upright.height(), upright.width());
+    case 180:
+        return QRectF(1 - upright.right(), 1 - upright.bottom(), upright.width(), upright.height());
+    case 270:
+        return QRectF(1 - upright.bottom(), upright.left(), upright.height(), upright.width());
+    default:
+        return upright;
+    }
 }
 
 QString usableLanguages(const QString &wanted)
@@ -130,16 +186,60 @@ QImage prepared(const QImage &source)
 }
 
 struct Running {
+    /** What tesseract is asked about the image right now; one after the other. */
+    enum Stage {
+        Orienting, ///< which way up it stands
+        ReadingTurned, ///< what it says once it is turned the way it seems to stand
+        Reading, ///< what it says as it is
+    };
     int index = 0;
+    Stage stage = Reading;
     QString file;
+    QString turnedFile;
+    QImage image; ///< kept until it is known whether it is to be turned
     QSize size; ///< of the image tesseract was given: what its places are counted in
+    int turn = 0; ///< how it seems to have to be turned
+    Page turnedWords;
+    double turnedCertainty = 0;
     std::unique_ptr<QProcess> process;
     QElapsedTimer timer;
 };
 }
 
-Page parseLayout(const QByteArray &tsv, const QSize &size)
+int parseOrientation(const QByteArray &output, double *confidence)
 {
+    // Lines of a name, a colon and a value; "Rotate" is the turn that makes the page upright.
+    int turn = 0;
+    double sure = 0;
+    bool told = false;
+    const QList<QByteArray> lines = output.split('\n');
+    for (const QByteArray &line : lines) {
+        const qsizetype colon = line.indexOf(':');
+        if (colon < 0) {
+            continue;
+        }
+        const QByteArray name = line.left(colon).trimmed();
+        const QByteArray value = line.mid(colon + 1).trimmed();
+        if (name == "Rotate") {
+            bool number = false;
+            const int degrees = value.toInt(&number);
+            told = number && (degrees == 0 || degrees == 90 || degrees == 180 || degrees == 270);
+            turn = told ? degrees : 0;
+        } else if (name == "Orientation confidence") {
+            sure = value.toDouble();
+        }
+    }
+    if (confidence) {
+        *confidence = told ? sure : 0;
+    }
+    return turn;
+}
+
+Page parseLayout(const QByteArray &tsv, const QSize &size, double *certainty)
+{
+    if (certainty) {
+        *certainty = 0;
+    }
     // level, page, block, paragraph, line, word, left, top, width, height, confidence, text;
     // the first row names them. A row of level 5 is a word; the others are what holds words.
     Page words;
@@ -175,6 +275,16 @@ Page parseLayout(const QByteArray &tsv, const QSize &size)
                        .intersected(QRectF(0, 0, 1, 1));
         if (word.box.isEmpty()) {
             continue;
+        }
+        // Only words that lie flat count: tesseract reads a page that lies on its side as
+        // well as an upright one, and says of its words that they are higher than wide.
+        if (certainty && pixels.width() >= pixels.height()) {
+            const double sure = cells.at(10).toDouble();
+            if (sure > 0) {
+                *certainty += sure * std::count_if(word.text.cbegin(), word.text.cend(), [](QChar letter) {
+                    return letter.isLetterOrNumber();
+                });
+            }
         }
         words.append(word);
     }
@@ -237,16 +347,82 @@ QList<Recognized> recognizeAll(int count, const std::function<QImage(int)> &imag
     int next = 0;
     int done = 0;
     bool broken = false; // tesseract cannot be run at all
+    const bool orienting = canTellOrientation();
+    // Has tesseract answer one question about the image of a job.
+    auto ask = [&](Running &job, const QStringList &arguments) {
+        job.process = std::make_unique<QProcess>();
+        job.process->setProcessChannelMode(QProcess::SeparateChannels);
+        job.process->setProcessEnvironment(environment);
+        // Out of the way of whatever else the computer is doing.
+        job.process->setChildProcessModifier([] {
+            if (::nice(10) == -1) {
+                // Not being allowed to step back is no reason not to run.
+            }
+        });
+        job.process->start(tesseractPath(), arguments);
+        if (!job.process->waitForStarted(10000)) {
+            qCWarning(INDEKS_CORE) << "Cannot start tesseract:" << job.process->errorString();
+            broken = true;
+            return false;
+        }
+        job.process->closeWriteChannel();
+        job.timer.start();
+        return true;
+    };
+    // As a table of the words and where they stand ("tsv"), which the text is put together
+    // from as well; see parseLayout().
+    auto read = [&](Running &job, const QString &file) {
+        return ask(job, {file, u"stdout"_s, u"-l"_s, usable, u"tsv"_s});
+    };
     auto finish = [&](Running &job, bool ok) {
+        Recognized &result = results[job.index];
         if (ok) {
-            results[job.index].ok = true;
-            results[job.index].words = parseLayout(job.process->readAllStandardOutput(), job.size);
-            results[job.index].text = textOf(results[job.index].words);
+            double certainty = 0;
+            result.ok = true;
+            result.words = parseLayout(job.process->readAllStandardOutput(), job.size, &certainty);
+            // Turned only if that reads clearly better: see recognizeAll() in the header.
+            if (job.turn != 0 && job.turnedCertainty > certainty * TurnedMustBeBetter) {
+                result.words = job.turnedWords;
+                result.turn = job.turn;
+            }
+            result.text = textOf(result.words);
         }
         QFile::remove(job.file);
+        if (!job.turnedFile.isEmpty()) {
+            QFile::remove(job.turnedFile);
+        }
         if (progress) {
             progress(++done);
         }
+    };
+    // What comes after the question tesseract has just answered; false once the image is done.
+    auto goOn = [&](Running &job, bool ok) {
+        switch (job.stage) {
+        case Running::Orienting: {
+            // That it cannot tell, as of a page with hardly any text, is an answer too.
+            double confidence = 0;
+            const int turn = ok ? parseOrientation(job.process->readAllStandardOutput(), &confidence) : 0;
+            if (turn != 0 && confidence >= MinOrientationConfidence) {
+                job.turnedFile = work.filePath(QString::number(job.index) + "-turned.pgm"_L1);
+                if (job.image.transformed(QTransform().rotate(turn)).save(job.turnedFile, "PGM")) {
+                    job.turn = turn;
+                }
+            }
+            job.image = QImage();
+            job.stage = job.turn != 0 ? Running::ReadingTurned : Running::Reading;
+            return read(job, job.turn != 0 ? job.turnedFile : job.file);
+        }
+        case Running::ReadingTurned:
+            if (ok) {
+                const QSize turned = job.turn == 180 ? job.size : job.size.transposed();
+                job.turnedWords = parseLayout(job.process->readAllStandardOutput(), turned, &job.turnedCertainty);
+            }
+            job.stage = Running::Reading;
+            return read(job, job.file);
+        case Running::Reading:
+            break;
+        }
+        return false;
     };
 
     while ((next < count && !broken) || !running.empty()) {
@@ -285,36 +461,35 @@ QList<Recognized> recognizeAll(int count, const std::function<QImage(int)> &imag
                 }
                 continue;
             }
-            job.process = std::make_unique<QProcess>();
-            job.process->setProcessChannelMode(QProcess::SeparateChannels);
-            job.process->setProcessEnvironment(environment);
-            // Out of the way of whatever else the computer is doing.
-            job.process->setChildProcessModifier([] {
-                if (::nice(10) == -1) {
-                    // Not being allowed to step back is no reason not to run.
-                }
-            });
-            // As a table of the words and where they stand ("tsv"), which the text is put
-            // together from as well; see parseLayout().
-            job.process->start(tesseractPath(), {job.file, u"stdout"_s, u"-l"_s, usable, u"tsv"_s});
-            if (!job.process->waitForStarted(10000)) {
-                qCWarning(INDEKS_CORE) << "Cannot start tesseract:" << job.process->errorString();
+            bool started = false;
+            if (orienting) {
+                // First which way up it stands ("--psm 0"), then what it says.
+                job.image = ready;
+                job.stage = Running::Orienting;
+                started = ask(job, {job.file, u"stdout"_s, u"--psm"_s, u"0"_s});
+            } else {
+                started = read(job, job.file);
+            }
+            if (!started) {
                 QFile::remove(job.file);
-                broken = true;
                 break;
             }
-            job.process->closeWriteChannel();
-            job.timer.start();
             running.push_back(std::move(job));
         }
         // See who is through. Each look also takes what the process has written so far.
         for (auto it = running.begin(); it != running.end();) {
             if (it->process->waitForFinished(running.size() > 1 ? 4 : 50)) {
                 const bool ok = it->process->exitStatus() == QProcess::NormalExit && it->process->exitCode() == 0;
-                if (!ok) {
+                const bool last = it->stage == Running::Reading;
+                if (!ok && last) {
                     qCInfo(INDEKS_CORE) << "tesseract failed:" << it->process->readAllStandardError().left(200);
                 }
-                finish(*it, ok);
+                if (!last && goOn(*it, ok)) {
+                    ++it;
+                    continue;
+                }
+                // Through with it, or tesseract could not be asked the next question.
+                finish(*it, ok && last);
                 it = running.erase(it);
             } else if (it->timer.elapsed() > PageTimeoutMs || it->process->state() == QProcess::NotRunning) {
                 it->process->kill();
@@ -357,10 +532,13 @@ QImage readImageFile(const QString &path)
     return reader.read();
 }
 
-QString recognizeImageFile(const QString &path, const QString &languages, bool *ok, QList<Page> *layout)
+QString recognizeImageFile(const QString &path, const QString &languages, bool *ok, QList<Page> *layout, QList<int> *turns)
 {
     if (layout) {
         layout->clear();
+    }
+    if (turns) {
+        turns->clear();
     }
     const QImage image = readImageFile(path);
     if (image.isNull()) {
@@ -382,16 +560,22 @@ QString recognizeImageFile(const QString &path, const QString &languages, bool *
     if (layout && result.constFirst().ok) {
         layout->append(result.constFirst().words);
     }
+    if (turns && result.constFirst().ok) {
+        turns->append(result.constFirst().turn);
+    }
     return result.constFirst().text;
 }
 
-QString recognizePdfFile(const QString &path, const QString &languages, int maxPages, int parallel, bool *ok, QList<Page> *layout)
+QString recognizePdfFile(const QString &path, const QString &languages, int maxPages, int parallel, bool *ok, QList<Page> *layout, QList<int> *turns)
 {
     if (ok) {
         *ok = false;
     }
     if (layout) {
         layout->clear();
+    }
+    if (turns) {
+        turns->clear();
     }
     QPdfDocument document;
     if (document.load(path) != QPdfDocument::Error::None) {
@@ -426,12 +610,18 @@ QString recognizePdfFile(const QString &path, const QString &languages, int maxP
         if (layout) {
             layout->append(page.words);
         }
+        if (turns) {
+            turns->append(page.turn);
+        }
     }
     if (ok) {
         *ok = anyOk && !Task::aborted();
     }
     if (layout && (!anyOk || Task::aborted())) {
         layout->clear();
+    }
+    if (turns && (!anyOk || Task::aborted())) {
+        turns->clear();
     }
     return pages.join("\n\n"_L1);
 }

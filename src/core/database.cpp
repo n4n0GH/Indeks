@@ -300,7 +300,15 @@ void ensureDerivedTables(QSqlDatabase &db)
             "doc_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, "
             "page INTEGER NOT NULL, "
             "words BLOB NOT NULL, "
+            "turn INTEGER NOT NULL DEFAULT 0, "
             "PRIMARY KEY (doc_id, page)) WITHOUT ROWID"_s);
+    } else {
+        // How a page has to be turned to be upright came later than the words.
+        QSqlQuery there(db);
+        if (!(there.exec(u"SELECT 1 FROM pragma_table_info('recognized_words') WHERE name = 'turn'"_s) && there.next())) {
+            there.finish();
+            run(db, u"ALTER TABLE recognized_words ADD COLUMN turn INTEGER NOT NULL DEFAULT 0"_s);
+        }
     }
 }
 }

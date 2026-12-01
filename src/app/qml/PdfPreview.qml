@@ -79,8 +79,11 @@ ColumnLayout {
             const found = scanText.hit(at - searchModel.count);
             scanText.setCurrent(at - searchModel.count);
             page = found.page;
+            // Of the page as it is shown: one that lies on its side is as high as it is wide.
             const size = pdf.pagePointSize(page);
-            down = size.width > 0 ? found.top * paperWidth * size.height / size.width : 0;
+            const sideways = scanText.turn(page) % 180 !== 0;
+            const across = sideways ? size.height : size.width;
+            down = across > 0 ? found.top * paperWidth * (sideways ? size.width : size.height) / across : 0;
         } else {
             scanText.setCurrent(-1);
             const hit = searchModel.index(at, 0);
@@ -282,16 +285,26 @@ ColumnLayout {
                     return Qt.point(place.x / Math.max(1, paper.width), place.y / Math.max(1, paper.height));
                 }
                 readonly property bool scan: root.isScan(index)
+                // A page that was scanned the wrong way round is shown turned upright, and
+                // with it all that lies on it: what is selected and found, drawings, notes.
+                // Their places are those of the page as it is in the file, so none of them
+                // has to know. See RecognizedText.
+                readonly property int turn: scanText.revision >= 0 ? scanText.turn(index) : 0
+                readonly property bool sideways: turn % 180 !== 0
+                // What of the page goes across the view, and what down it.
+                readonly property real across: sideways ? pointSize.height : pointSize.width
+                readonly property real along: sideways ? pointSize.width : pointSize.height
 
                 width: pages.width
-                height: paper.height
+                height: across > 0 ? Math.round(root.paperWidth * along / across) : 0
 
                 Rectangle {
                     id: paper
 
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: root.paperWidth
-                    height: Math.round(width * pageItem.pointSize.height / pageItem.pointSize.width)
+                    anchors.centerIn: parent
+                    width: pageItem.sideways ? pageItem.height : root.paperWidth
+                    height: pageItem.sideways ? root.paperWidth : pageItem.height
+                    rotation: pageItem.turn
                     // The page itself is content, not interface: paper is white under every colour scheme.
                     color: "white"
 
@@ -455,6 +468,7 @@ ColumnLayout {
 
                     StickyNotes {
                         anchors.fill: parent
+                        turn: pageItem.turn
                         documentId: root.documentId
                         page: pageItem.index
                         notes: root.notes

@@ -33,6 +33,12 @@ FormCard.FormCardPage {
             text: i18nc("@info", "Tesseract is not installed")
             description: i18nc("@info", "Text recognition uses the program “tesseract”. Install it with your distribution's package manager, together with the data for the languages of your documents.")
         }
+        FormCard.FormTextDelegate {
+            visible: App.library.ocrAvailable && !App.library.ocrOrientationAvailable
+            icon.name: "dialog-information"
+            text: i18nc("@info", "Pages that were scanned the wrong way round are not set upright")
+            description: i18nc("@info", "Tesseract needs its data for telling how a page stands, which is not installed. It comes as a package named like tesseract-ocr-traineddata-osd.")
+        }
         FormCard.FormSwitchDelegate {
             enabled: App.library.ocrAvailable
             text: i18nc("@option:check", "Recognize text in images and scanned PDF documents")

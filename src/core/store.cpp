@@ -231,12 +231,32 @@ Ocr::Page unpackWords(const QByteArray &packed)
 }
 }
 
-void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages)
+void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages, const QList<int> &turns)
 {
     Database::exec(u"DELETE FROM recognized_words WHERE doc_id = ?"_s, {id});
     for (qsizetype page = 0; page < pages.size(); ++page) {
-        Database::exec(u"INSERT INTO recognized_words (doc_id, page, words) VALUES (?, ?, ?)"_s, {id, page, packWords(pages.at(page))});
+        const int turn = turns.value(page);
+        Database::exec(u"INSERT INTO recognized_words (doc_id, page, words, turn) VALUES (?, ?, ?, ?)"_s,
+                       {id, page, packWords(pages.at(page)), turn == 90 || turn == 180 || turn == 270 ? turn : 0});
     }
+}
+
+QList<int> pageTurns(qint64 id)
+{
+    QList<int> turns;
+    QSqlQuery query = Database::exec(u"SELECT page, turn FROM recognized_words WHERE doc_id = ? AND turn <> 0 ORDER BY page"_s, {id});
+    while (query.next()) {
+        const int page = query.value(0).toInt();
+        const int turn = query.value(1).toInt();
+        if (page < 0 || page > 100000 || (turn != 90 && turn != 180 && turn != 270)) {
+            continue;
+        }
+        while (turns.size() <= page) {
+            turns.append(0);
+        }
+        turns[page] = turn;
+    }
+    return turns;
 }
 
 QList<Ocr::Page> recognizedLayout(qint64 id)

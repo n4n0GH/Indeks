@@ -43,7 +43,10 @@ many documents it has and when it was last checked.
 ## Text Recognition
 
 Indeks uses the program Tesseract to recognise text in pictures and scanned PDFs. If Tesseract
-is not installed, this page says so.
+is not installed, this page says so. It also says if Tesseract lacks the data for telling
+how a page stands. Without that, text is recognised all the same, but a page that was
+scanned the wrong way round is neither read properly nor shown upright; see *Documents →
+Scanned pages*.
 
 - **Recognize text in images and scanned PDF documents:** Runs in the background after
   indexing. The recognised text is stored in the index, together with where each word

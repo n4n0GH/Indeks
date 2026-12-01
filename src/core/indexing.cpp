@@ -18,6 +18,8 @@
 #include <QFileInfo>
 #include <QMimeDatabase>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 namespace Indeks::Indexing
@@ -302,10 +304,11 @@ bool runOcr(qint64 documentId, const IndexOptions &options, const QString &pathO
     bool ok = false;
     QString text;
     QList<Ocr::Page> layout;
+    QList<int> turns;
     if (doc.kind == Kind::Pdf) {
-        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout);
+        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns);
     } else {
-        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout);
+        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns);
     }
 
     if (Task::aborted()) {
@@ -318,7 +321,7 @@ bool runOcr(qint64 documentId, const IndexOptions &options, const QString &pathO
     Transaction transaction;
     Store::appendFullText(documentId, text);
     if (ok) {
-        Store::setRecognizedLayout(documentId, layout);
+        Store::setRecognizedLayout(documentId, layout, turns);
     }
     Database::exec(u"UPDATE documents SET ocr = ? WHERE id = ?"_s, {int(ok ? OcrState::Done : OcrState::Failed), documentId});
     transaction.commit();
@@ -366,7 +369,7 @@ QList<qint64> runOcrBatch(const QList<qint64> &documentIds, const IndexOptions &
         }
         Store::appendFullText(id, recognized.at(i).text);
         if (recognized.at(i).ok) {
-            Store::setRecognizedLayout(id, {recognized.at(i).words});
+            Store::setRecognizedLayout(id, {recognized.at(i).words}, {recognized.at(i).turn});
         }
         Database::exec(u"UPDATE documents SET ocr = ? WHERE id = ?"_s, {int(recognized.at(i).ok ? OcrState::Done : OcrState::Failed), id});
     }
@@ -386,10 +389,12 @@ bool recognizeLayout(qint64 documentId, const IndexOptions &options)
     }
     bool ok = false;
     QList<Ocr::Page> layout;
+    QList<int> turns;
+    QString text;
     if (doc.kind == Kind::Pdf) {
-        Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout);
+        text = Ocr::recognizePdfFile(path, options.ocrLanguages, MaxOcrPages, options.ocrJobs, &ok, &layout, &turns);
     } else {
-        Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout);
+        text = Ocr::recognizeImageFile(path, options.ocrLanguages, &ok, &layout, &turns);
     }
     // The text is in the index already, and stays as it is; only where it stands is new. A
     // scan that cannot be read gets a page without words, so that it is not tried on and on.
@@ -398,9 +403,17 @@ bool recognizeLayout(qint64 documentId, const IndexOptions &options)
     }
     if (!ok || layout.isEmpty()) {
         layout = {Ocr::Page()};
+        turns.clear();
     }
     Transaction transaction;
-    Store::setRecognizedLayout(documentId, layout);
+    Store::setRecognizedLayout(documentId, layout, turns);
+    // Unless a page turned out to stand the wrong way round: what was read from it then,
+    // before Indeks looked for that, is nothing or nonsense, and what it says is added.
+    if (std::any_of(turns.cbegin(), turns.cend(), [](int turn) {
+            return turn != 0;
+        })) {
+        Store::appendFullText(documentId, text);
+    }
     transaction.commit();
     return true;
 }

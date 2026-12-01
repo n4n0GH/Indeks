@@ -45,6 +45,8 @@ class Library : public QObject
     Q_PROPERTY(QString statusDetail READ statusDetail NOTIFY statusChanged)
     Q_PROPERTY(double progress READ progress NOTIFY statusChanged)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable CONSTANT)
+    /** Whether a page that stands the wrong way round can be told; see Ocr::canTellOrientation(). */
+    Q_PROPERTY(bool ocrOrientationAvailable READ ocrOrientationAvailable CONSTANT)
     /** Folder of the database that is open. */
     Q_PROPERTY(QString databaseDir READ databaseDir NOTIFY databaseChanged)
     /**
@@ -88,6 +90,7 @@ public:
     QString databaseSizeText() const;
     double progress() const;
     bool ocrAvailable() const;
+    bool ocrOrientationAvailable() const;
     QString databaseDir() const;
 
     /**
@@ -434,6 +437,11 @@ public:
      * page); see Ocr::Word. Empty for a document that has none, or none yet.
      */
     QList<Ocr::Page> recognizedLayout(qint64 id) const;
+    /**
+     * How the pages of a scan have to be turned to stand upright, by 0, 90, 180 or 270
+     * degrees clockwise; a page the list does not reach is not turned. See Ocr::uprightPlace().
+     */
+    Q_INVOKABLE QList<int> pageTurns(qint64 id) const;
     /**
      * Has the words of a scan located whose text was recognised before Indeks kept where
      * they stand, in the background. recognizedLayoutChanged() says when that is done. Does

@@ -316,7 +316,9 @@ document, nothing is done to that document.
 ## What Indeks needs
 
 - KDE Plasma with Qt 6.8 and KDE Frameworks 6.8 or later.
-- **Tesseract**, with data for your languages, to recognise text in pictures and scans.
+- **Tesseract**, with data for your languages, to recognise text in pictures and scans, and
+  with its data for telling how a page stands (`osd`), to set scans upright that were put in
+  the wrong way round.
 - **LibreOffice** to show Office documents as they look and to read the old Office formats.
 - **Python 3** and **bubblewrap** to run scripts. The Flatpak brings its own Python and needs
   no bubblewrap.

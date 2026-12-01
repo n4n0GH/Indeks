@@ -17,7 +17,8 @@ Requirements (package names for openSUSE Tumbleweed in brackets):
   KMime [`kf6-kmime-devel`]
 - Kirigami Addons 1.4 or later [`kirigami-addons6-devel`]
 - At run time: the `org.kde.syntaxhighlighting` QML module, and Tesseract for text
-  recognition [`tesseract-ocr`, `tesseract-ocr-traineddata-<language>`]
+  recognition [`tesseract-ocr`, `tesseract-ocr-traineddata-<language>`, and
+  `tesseract-ocr-traineddata-osd` for telling pages that stand the wrong way round]
 - Optional at run time: LibreOffice [`libreoffice-writer`, `libreoffice-calc`,
   `libreoffice-impress`], Python 3 [`python3`] and bubblewrap [`bubblewrap`]; Akonadi with
   its agent for calendar files [`akonadi`, `kdepim-runtime`], for to-dos in the system

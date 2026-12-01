@@ -10,6 +10,13 @@ chapters before this one always describe the version named on the cover.
 
 ## Since version 0.7.2
 
+- **Scans the wrong way round:** A page that was scanned on its head or on its side is
+  now read the right way round and shown upright in the preview, in PDFs and pictures
+  alike. Its text is found and can be selected like that of any other scan, and drawings
+  and notes go where you put them. The file stays as it is. This needs Tesseract's data
+  for telling how a page stands; *Settings → Text Recognition* says if it is missing. For
+  scans that are in the index already, choose *Recognize Text (OCR)* from their context
+  menu. See *Documents → Scanned pages*.
 - **Local Storage:** The entry *Stored in Indeks* under *Locations* in the sidebar is now
   called *Local Storage*. The *Information* tab says the same as the location of a
   document that is stored in Indeks' own folder.

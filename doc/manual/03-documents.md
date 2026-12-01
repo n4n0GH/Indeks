@@ -101,6 +101,20 @@ other document, and its text can be selected on the page itself:
 In a PDF of which some pages are scans and others are not, each page is treated as what it
 is.
 
+**Pages the wrong way round.** A page that was scanned on its head or on its side is told as
+such when its text is recognised. Indeks then reads it the right way round and shows it
+upright in the preview, with what is selected, found, drawn and stuck on it. The file stays
+as it is, and other programs show the page as it was scanned.
+
+- Each page is looked at by itself: in one PDF, some pages can be turned and others not.
+- A page is turned only if it reads clearly better that way. One with little or no text, a
+  photo or a drawing for instance, stays as it is.
+- This needs Tesseract's data for telling how a page stands; *Settings → Text Recognition*
+  says if it is missing.
+- A scan that was recognised before Indeks looked for this stays as it was. *Recognize Text
+  (OCR)* in its context menu has it looked at again.
+- The thumbnails of the document list show the page as it is in the file.
+
 > **Note:** What is recognised is as good as the scan. A word that was read wrongly is
 > selected, copied and found as it was read. *Show Recognized Text* shows what that is.
 
@@ -115,7 +129,9 @@ draw on them and stick notes to them.
 
 Text in a picture, a photo of a receipt or a screenshot for instance, is recognised like
 that of a scanned page, and can be selected, copied, found and shown the same way; see *PDF
-→ Scanned pages* above.
+→ Scanned pages* above. A picture of text that stands on its head or on its side is shown
+upright, as a scanned page is. The bar still says the size of the picture as it is in the
+file.
 
 ## Office documents
 

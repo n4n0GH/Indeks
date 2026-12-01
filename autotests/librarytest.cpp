@@ -34,6 +34,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTransform>
 
 using namespace Indeks;
 using namespace Qt::StringLiterals;
@@ -76,6 +77,34 @@ void writeTextImage(const QString &path, const QString &text)
     painter.drawText(image.rect(), Qt::AlignCenter, text);
     painter.end();
     QVERIFY(image.save(path));
+}
+
+/** A page of text, shown turned clockwise by so many degrees, as a scan that was put in wrongly. */
+void writeTextPage(const QString &path, int turnedBy)
+{
+    QImage image(1200, 900, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    QFont font(u"DejaVu Serif"_s);
+    font.setPixelSize(34);
+    painter.setFont(font);
+    painter.setPen(Qt::black);
+    const QStringList lines = {
+        u"Quarterly report on the orchard"_s,
+        u"The tomato seedlings were moved to the larger beds in"_s,
+        u"the first week of April. Watering was changed from"_s,
+        u"every day to every second day, and the yield went up"_s,
+        u"by a fifth. Next quarter the heating will be replaced."_s,
+        u"The plumber has sent an estimate of 240 euros for the"_s,
+        u"pipes, which is attached to this report."_s,
+    };
+    int y = 120;
+    for (const QString &line : lines) {
+        painter.drawText(80, y, line);
+        y += 70;
+    }
+    painter.end();
+    QVERIFY(image.transformed(QTransform().rotate(turnedBy)).save(path));
 }
 
 QVariantList ids(std::initializer_list<qint64> list)
@@ -1389,6 +1418,94 @@ def process(document):
         // Once it has them, asking does nothing.
         m_library->requestRecognizedLayout(doc.id);
         QVERIFY(!located.wait(300) || located.size() == 1);
+    }
+
+    void readsPagesThatStandTheWrongWayRound()
+    {
+        // What tesseract says about how a page stands, and what is made of it.
+        double sure = -1;
+        QCOMPARE(Ocr::parseOrientation("Page number: 0\nOrientation in degrees: 90\nRotate: 270\nOrientation confidence: 28.36\nScript: Latin\n", &sure), 270);
+        QCOMPARE(sure, 28.36);
+        QCOMPARE(Ocr::parseOrientation("Page number: 0\nOrientation in degrees: 0\nRotate: 0\nOrientation confidence: 12.5\n", &sure), 0);
+        QCOMPARE(sure, 12.5);
+        QCOMPARE(Ocr::parseOrientation("Too few characters. Skipping this page\nError during processing.\n", &sure), 0);
+        QCOMPARE(sure, 0.0);
+        QCOMPARE(Ocr::parseOrientation("Rotate: 45\nOrientation confidence: 30\n", &sure), 0); // not a way a page stands
+        QCOMPARE(sure, 0.0);
+        QCOMPARE(Ocr::parseOrientation(QByteArray()), 0);
+
+        // From the page as it is to the upright page and back: the corner the text begins
+        // at is the top left one of the upright page, whichever way the page was put in.
+        QCOMPARE(Ocr::uprightPlace(QPointF(0.2, 0.3), 0), QPointF(0.2, 0.3));
+        QCOMPARE(Ocr::uprightPlace(QPointF(1, 1), 180), QPointF(0, 0));
+        QCOMPARE(Ocr::uprightPlace(QPointF(0, 1), 90), QPointF(0, 0)); // turned clockwise, the bottom left comes to the top left
+        QCOMPARE(Ocr::uprightPlace(QPointF(1, 0), 270), QPointF(0, 0));
+        const QRectF upright(0.1, 0.2, 0.3, 0.05);
+        for (int turn : {0, 90, 180, 270}) {
+            const QRectF onPage = Ocr::placeOnPage(upright, turn);
+            QVERIFY(QRectF(0, 0, 1, 1).contains(onPage));
+            const QPointF back = Ocr::uprightPlace(onPage.center(), turn);
+            QVERIFY(qAbs(back.x() - upright.center().x()) < 1e-9 && qAbs(back.y() - upright.center().y()) < 1e-9);
+            // On its side, what was wide is high.
+            QCOMPARE(onPage.width() > onPage.height(), turn % 180 == 0);
+        }
+
+        // How much a reading is worth: the letters, weighed by how sure tesseract is of them.
+        double certainty = -1;
+        // Words that stand on end do not count: they are those of a page that lies on its side.
+        Ocr::parseLayout("5\t1\t1\t1\t1\t1\t20\t10\t60\t10\t90\tPipes\n5\t1\t1\t1\t1\t2\t100\t10\t80\t10\t50\t(a)\n5\t1\t1\t1\t1\t3\t150\t10\t20\t10\t-1\tx\n"
+                         "5\t1\t1\t1\t2\t1\t20\t30\t10\t60\t95\tfittings\n",
+                         QSize(200, 100),
+                         &certainty);
+        QCOMPARE(certainty, 90.0 * 5 + 50.0);
+
+        // How a page is to be turned is kept with its words.
+        const qint64 document = m_library->createDocument(u"Turned stand-in"_s, u"txt"_s, u"Nothing to see.\n"_s);
+        Ocr::Word word;
+        word.text = u"Pipes"_s;
+        word.box = QRectF(0.1, 0.1, 0.3, 0.1);
+        Store::setRecognizedLayout(document, {{word}, {word}, {word}}, {0, 180});
+        QCOMPARE(m_library->pageTurns(document), QList<int>({0, 180}));
+        Store::setRecognizedLayout(document, {{word}, {word}}, {0, 45}); // only quarter turns are turns
+        QVERIFY(m_library->pageTurns(document).isEmpty());
+        Store::setRecognizedLayout(document, {{word}});
+        QVERIFY(m_library->pageTurns(document).isEmpty());
+        m_library->moveToTrash(ids({document}));
+        m_library->emptyTrash();
+
+        if (!Ocr::isAvailable() || Ocr::installedLanguages().isEmpty()) {
+            QSKIP("tesseract is not installed");
+        }
+        if (!Ocr::canTellOrientation()) {
+            QSKIP("tesseract has no data for telling how a page stands (osd)");
+        }
+        // Scans that were put in the wrong way round are read all the same, and it is noted
+        // how each has to be turned: the one that was turned by a quarter clockwise needs
+        // three more, the one on its head two.
+        writeTextPage(m_docs.filePath(u"upright.png"_s), 0);
+        writeTextPage(m_docs.filePath(u"onside.png"_s), 90);
+        writeTextPage(m_docs.filePath(u"onhead.png"_s), 180);
+        m_library->rescanAll();
+        settle();
+        const QList<QPair<QString, int>> scans = {{u"upright.png"_s, 0}, {u"onside.png"_s, 270}, {u"onhead.png"_s, 180}};
+        for (const auto &[name, turn] : scans) {
+            const qint64 id = idOf(name);
+            QVERIFY2(id > 0, qPrintable(name));
+            QCOMPARE(Store::document(id).ocr, OcrState::Done);
+            QCOMPARE(m_library->pageTurns(id), turn == 0 ? QList<int>() : QList<int>({turn}));
+            // What it says is found, ...
+            QVERIFY2(m_library->indexedText(id).contains(u"tomato seedlings"_s), qPrintable(name));
+            // ... and its words stand where they do on the upright page: the heading at the
+            // top, from the left, wider than high.
+            const QList<Ocr::Page> layout = m_library->recognizedLayout(id);
+            QCOMPARE(layout.size(), 1);
+            QVERIFY(layout.constFirst().size() > 40);
+            const Ocr::Word heading = layout.constFirst().constFirst();
+            QCOMPARE(heading.text, u"Quarterly"_s);
+            QVERIFY2(heading.box.center().x() < 0.3 && heading.box.center().y() < 0.25, qPrintable(name));
+            QVERIFY(heading.box.width() > heading.box.height());
+        }
+        QCOMPARE(m_library->count(u"seedlings"_s), 3);
     }
 
     void readsWhereRecognisedWordsStand()

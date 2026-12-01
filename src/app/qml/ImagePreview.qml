@@ -21,8 +21,14 @@ ColumnLayout {
     /** 0 fits the image into the view, anything else is the scale relative to its real size. */
     property real zoom: 0
     readonly property real fitScale: image.implicitWidth > 0 && image.implicitHeight > 0
-        ? Math.min(1, (flickable.width - Kirigami.Units.gridUnit) / image.implicitWidth, (flickable.height - Kirigami.Units.gridUnit) / image.implicitHeight)
+        ? Math.min(1, (flickable.width - Kirigami.Units.gridUnit) / shownWidth, (flickable.height - Kirigami.Units.gridUnit) / shownHeight)
         : 1
+    // A picture of text that stands the wrong way round is shown turned upright, with all
+    // that lies on it; see RecognizedText. Then its sides may have changed places.
+    readonly property int turn: scanText.revision >= 0 ? scanText.turn(0) : 0
+    readonly property bool sideways: turn % 180 !== 0
+    readonly property real shownWidth: sideways ? image.implicitHeight : image.implicitWidth
+    readonly property real shownHeight: sideways ? image.implicitWidth : image.implicitHeight
     readonly property real effectiveScale: zoom > 0 ? zoom : fitScale
 
     spacing: 0
@@ -94,7 +100,7 @@ ColumnLayout {
         findIndex = at;
         scanText.setCurrent(at);
         // Down to a third above the place, where the picture is higher than the view.
-        const down = frame.y + scanText.hit(at).top * frame.height - flickable.height / 3;
+        const down = shown.y + scanText.hit(at).top * shown.height - flickable.height / 3;
         flickable.contentY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, down));
     }
 
@@ -167,130 +173,141 @@ ColumnLayout {
         Flickable {
             id: flickable
 
-            contentWidth: Math.max(width, frame.width + Kirigami.Units.gridUnit)
-            contentHeight: Math.max(height, frame.height + Kirigami.Units.gridUnit)
+            contentWidth: Math.max(width, shown.width + Kirigami.Units.gridUnit)
+            contentHeight: Math.max(height, shown.height + Kirigami.Units.gridUnit)
             clip: true
             // Dragging with the mouse draws; scrolling is left to wheel and touch.
             acceptedButtons: Qt.NoButton
 
+            // The room the picture takes as it is shown; the picture itself lies turned in it.
             Item {
-                id: frame
-
-                // A place as shares of the width and the height of the picture.
-                function inShares(place: point): point {
-                    return Qt.point(place.x / Math.max(1, width), place.y / Math.max(1, height));
-                }
+                id: shown
 
                 anchors.centerIn: parent
-                width: Math.round(image.implicitWidth * root.effectiveScale)
-                height: Math.round(image.implicitHeight * root.effectiveScale)
+                width: root.sideways ? frame.height : frame.width
+                height: root.sideways ? frame.width : frame.height
 
-                Image {
-                    id: image
+                Item {
+                    id: frame
 
-                    anchors.fill: parent
-                    source: root.source
-                    asynchronous: true
-                    autoTransform: true
-                    cache: false
-                    mipmap: true
-                    smooth: root.effectiveScale < 4
-                    fillMode: Image.PreserveAspectFit
-                }
+                    // A place as shares of the width and the height of the picture.
+                    function inShares(place: point): point {
+                        return Qt.point(place.x / Math.max(1, width), place.y / Math.max(1, height));
+                    }
 
-                // What was found in the picture, the place that was gone to, and what is
-                // selected. The places of recognised words are shares of the picture.
-                Shape {
-                    anchors.fill: parent
-                    visible: image.status === Image.Ready && scanText.available
+                    anchors.centerIn: parent
+                    width: Math.round(image.implicitWidth * root.effectiveScale)
+                    height: Math.round(image.implicitHeight * root.effectiveScale)
+                    rotation: root.turn
 
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.4)
-                        scale: Qt.size(frame.width, frame.height)
-                        PathMultiline {
-                            paths: {
-                                scanText.findCount; // re-evaluate when the search changes
-                                return scanText.marks(0);
+                    Image {
+                        id: image
+
+                        anchors.fill: parent
+                        source: root.source
+                        asynchronous: true
+                        autoTransform: true
+                        cache: false
+                        mipmap: true
+                        smooth: root.effectiveScale < 4
+                        fillMode: Image.PreserveAspectFit
+                    }
+
+                    // What was found in the picture, the place that was gone to, and what is
+                    // selected. The places of recognised words are shares of the picture.
+                    Shape {
+                        anchors.fill: parent
+                        visible: image.status === Image.Ready && scanText.available
+
+                        ShapePath {
+                            strokeWidth: -1
+                            fillColor: Qt.alpha(Kirigami.Theme.neutralTextColor, 0.4)
+                            scale: Qt.size(frame.width, frame.height)
+                            PathMultiline {
+                                paths: {
+                                    scanText.findCount; // re-evaluate when the search changes
+                                    return scanText.marks(0);
+                                }
+                            }
+                        }
+                        ShapePath {
+                            strokeWidth: -1
+                            fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.5)
+                            scale: Qt.size(frame.width, frame.height)
+                            PathMultiline {
+                                paths: root.findIndex >= 0 ? scanText.currentMarks : []
+                            }
+                        }
+                        ShapePath {
+                            strokeWidth: -1
+                            fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.4)
+                            scale: Qt.size(frame.width, frame.height)
+                            PathMultiline {
+                                paths: scanText.geometry
                             }
                         }
                     }
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.5)
-                        scale: Qt.size(frame.width, frame.height)
-                        PathMultiline {
-                            paths: root.findIndex >= 0 ? scanText.currentMarks : []
+
+                    // Dragging selects the words between where the mouse went down and where it
+                    // is, a double click a word, a click nothing; as on the pages of a PDF.
+                    DragHandler {
+                        enabled: root.selectable
+                        target: null
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.IBeamCursor
+                        onActiveChanged: if (active) {
+                            flickable.forceActiveFocus();
+                        }
+                        onCentroidChanged: if (active) {
+                            scanText.selectBetween(0, frame.inShares(centroid.pressPosition), frame.inShares(centroid.position));
                         }
                     }
-                    ShapePath {
-                        strokeWidth: -1
-                        fillColor: Qt.alpha(Kirigami.Theme.highlightColor, 0.4)
-                        scale: Qt.size(frame.width, frame.height)
-                        PathMultiline {
-                            paths: scanText.geometry
+                    TapHandler {
+                        enabled: root.selectable
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+                        acceptedButtons: Qt.LeftButton
+                        gesturePolicy: TapHandler.DragThreshold
+                        onSingleTapped: {
+                            flickable.forceActiveFocus();
+                            scanText.clear();
                         }
+                        onDoubleTapped: eventPoint => scanText.selectWordAt(0, frame.inShares(eventPoint.position))
                     }
-                }
-
-                // Dragging selects the words between where the mouse went down and where it
-                // is, a double click a word, a click nothing; as on the pages of a PDF.
-                DragHandler {
-                    enabled: root.selectable
-                    target: null
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-                    acceptedButtons: Qt.LeftButton
-                    cursorShape: Qt.IBeamCursor
-                    onActiveChanged: if (active) {
-                        flickable.forceActiveFocus();
-                    }
-                    onCentroidChanged: if (active) {
-                        scanText.selectBetween(0, frame.inShares(centroid.pressPosition), frame.inShares(centroid.position));
-                    }
-                }
-                TapHandler {
-                    enabled: root.selectable
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
-                    acceptedButtons: Qt.LeftButton
-                    gesturePolicy: TapHandler.DragThreshold
-                    onSingleTapped: {
-                        flickable.forceActiveFocus();
-                        scanText.clear();
-                    }
-                    onDoubleTapped: eventPoint => scanText.selectWordAt(0, frame.inShares(eventPoint.position))
-                }
-                HoverHandler {
-                    enabled: root.selectable
-                    cursorShape: Qt.IBeamCursor
-                }
-
-                InkCanvas {
-                    id: ink
-
-                    anchors.fill: parent
-                    visible: image.status === Image.Ready
-                    editing: root.drawing
-                    tool: root.drawTool
-                    penColor: root.drawColor
-                    penWidth: root.drawWidth
-                    Component.onCompleted: strokes = App.library.ink(root.documentId, 0)
-                    onEdited: App.library.setInk(root.documentId, 0, strokes)
-
                     HoverHandler {
-                        enabled: root.drawing
-                        cursorShape: Qt.CrossCursor
+                        enabled: root.selectable
+                        cursorShape: Qt.IBeamCursor
                     }
-                }
 
-                StickyNotes {
-                    anchors.fill: parent
-                    visible: image.status === Image.Ready
-                    documentId: root.documentId
-                    page: 0
-                    notes: root.notes
-                    placing: root.placingNote
-                    active: !root.drawing
-                    onPlaced: root.placingNote = false
+                    InkCanvas {
+                        id: ink
+
+                        anchors.fill: parent
+                        visible: image.status === Image.Ready
+                        editing: root.drawing
+                        tool: root.drawTool
+                        penColor: root.drawColor
+                        penWidth: root.drawWidth
+                        Component.onCompleted: strokes = App.library.ink(root.documentId, 0)
+                        onEdited: App.library.setInk(root.documentId, 0, strokes)
+
+                        HoverHandler {
+                            enabled: root.drawing
+                            cursorShape: Qt.CrossCursor
+                        }
+                    }
+
+                    StickyNotes {
+                        anchors.fill: parent
+                        turn: root.turn
+                        visible: image.status === Image.Ready
+                        documentId: root.documentId
+                        page: 0
+                        notes: root.notes
+                        placing: root.placingNote
+                        active: !root.drawing
+                        onPlaced: root.placingNote = false
+                    }
                 }
             }
 

@@ -29,6 +29,11 @@
  * to 1), whatever size the page is shown at. A picture is page 0. One selection at a time,
  * on one page, and always whole words: where a word begins and ends is known, where its
  * letters do is not.
+ *
+ * A page that was scanned the wrong way round is shown turned (turn()). Places are still
+ * those of the page as it is in the file, taken and given: a viewer turns the page with all
+ * that lies on it, and need not know more than by how much. Only how far down a hit stands
+ * (hit()) is said of the page as it is shown, for bringing it into view.
  */
 class RecognizedText : public QObject
 {
@@ -115,6 +120,11 @@ public:
     }
     QList<QPolygonF> currentMarks() const;
 
+    /**
+     * By how many degrees a page is to be shown turned, clockwise, for its text to stand
+     * upright: 0, 90, 180 or 270. Changes with layoutChanged().
+     */
+    Q_INVOKABLE int turn(int page) const;
     /** Whether there are recognised words on a page that this is to handle. */
     Q_INVOKABLE bool hasWords(int page) const;
     /** Selects the words from the one of two places to the other, in whichever order. */
@@ -127,7 +137,8 @@ public:
 
     /**
      * What is to be said about a hit: `page`, the text `before` it, the `match` as it reads
-     * on the page and the text `after` it, and `top`, how far down the page it stands.
+     * on the page and the text `after` it, and `top`, how far down the page it stands as the
+     * page is shown, turned upright.
      */
     Q_INVOKABLE QVariantMap hit(int index) const;
     /** The shapes of all hits on a page. */
@@ -164,10 +175,12 @@ private:
     int nearest(int page, const QPointF &point);
     void take(int page, int first, int last);
     void find();
-    static QList<QPolygonF> shapes(const QList<QRectF> &rects);
+    /** Places on the upright page as shapes on the page as it is in the file. */
+    static QList<QPolygonF> shapes(const QList<QRectF> &rects, int turn);
 
     qint64 m_documentId = 0;
-    QList<Indeks::Ocr::Page> m_pages;
+    QList<Indeks::Ocr::Page> m_pages; ///< the words, where they stand on the upright page
+    QList<int> m_turns;
     QList<int> m_ownTextPages;
     QSet<int> m_skipped;
     QHash<int, QList<Line>> m_lines;

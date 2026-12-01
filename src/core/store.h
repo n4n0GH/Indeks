@@ -79,9 +79,15 @@ void setFingerprint(qint64 id, const QString &hash, const Fingerprint &print);
  * itself (table `recognized_words`, which is derived: recognising again brings it back).
  * Setting replaces what was there; a document that was looked at has a row for every page
  * that was read, also for a page without words.
+ *
+ * @p turns says of each page how it has to be turned for its text to stand upright (see
+ * Ocr::uprightPlace()); pages it does not reach are not turned. The words of a turned page
+ * are where they stand on the upright page.
  */
-void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages);
+void setRecognizedLayout(qint64 id, const QList<Ocr::Page> &pages, const QList<int> &turns = {});
 QList<Ocr::Page> recognizedLayout(qint64 id);
+/** How each page that was read has to be turned; empty if none of them has to be. */
+QList<int> pageTurns(qint64 id);
 bool hasRecognizedLayout(qint64 id);
 void clearRecognizedLayout(qint64 id);
 

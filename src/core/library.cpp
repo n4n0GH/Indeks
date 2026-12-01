@@ -638,6 +638,11 @@ bool Library::ocrAvailable() const
     return Ocr::isAvailable();
 }
 
+bool Library::ocrOrientationAvailable() const
+{
+    return Ocr::canTellOrientation();
+}
+
 QStringList Library::ocrLanguages() const
 {
     return Ocr::installedLanguages();
@@ -2897,6 +2902,11 @@ void Library::writeTodoCalendar()
 QList<Ocr::Page> Library::recognizedLayout(qint64 id) const
 {
     return Store::recognizedLayout(id);
+}
+
+QList<int> Library::pageTurns(qint64 id) const
+{
+    return Store::pageTurns(id);
 }
 
 void Library::requestRecognizedLayout(qint64 id)
