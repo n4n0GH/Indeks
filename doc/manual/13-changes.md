@@ -8,7 +8,7 @@
 What is new in Indeks, the latest first. This manual is changed together with Indeks, so the
 chapters before this one always describe the version named on the cover.
 
-## Since version 0.9.0
+## Version 0.10.0
 
 - **Preview windows:** *Open in Preview Window* (`Shift+Return`) shows a document in a
   window of its own beside the main window, one window for each document. The window has
